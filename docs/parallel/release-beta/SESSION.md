@@ -122,19 +122,26 @@ material, as expected for the unsigned build. Team/provision/certificate
 validation and App Store validation are still required, not inferred from a
 successful archive or metadata check.
 
-The historical full suite remains 82/91; no green full-suite or distribution
+The historical broad UI suite remains 82/91; no full-suite or distribution
 claim. A November 3 serial rerun of the nine previously failing cases on the
 dedicated Compact QA simulator passed 8/9. The sole failure was
 `FoodEntryPass2UITests.testHubMealSwitcherCarriesIntoReferenceReviewKeepsReportedCaloriesAndResetsCleanly`:
 after Reset, the offscreen Protein row was no longer in the lazy Form's
 accessibility tree, while the helper defaulted to scrolling farther down. The
-test now explicitly scrolls toward the top for that second reveal. Its focused
-rerun is marked 1/1 passed in
-`/tmp/caliber-beta-nov3-hub-fixed.xcresult`. Xcode then hung waiting for test
-workers to materialize during cleanup; interruption canceled only the runner,
-so this is a passing test case but not a clean `xcodebuild` exit or full-suite
-pass. The broader diagnostic is in
-`/tmp/caliber-beta-nov3-failure-triage.xcresult`. The owner reports the Developer
+test now explicitly scrolls toward the top for that second reveal. Its initial
+focused rerun was marked 1/1 passed in
+`/tmp/caliber-beta-nov3-hub-fixed.xcresult`, but Xcode hung waiting for test
+workers to materialize during cleanup; that interrupted result was not treated
+as a clean run. The follow-up repository runner then ran all seven
+`FoodEntryPass2UITests` on its own temporary iPhone 18 Pro simulator
+(`CAF63FBC-08BF-4789-BC73-D3BC9E960FCE`): **7/7 passed, zero skipped, clean
+`xcodebuild` exit**. The runner deleted only that simulator; the already-booted
+personal iPhone 17 simulator remained booted. Six invalid-frame runtime warnings
+were recorded and remain unattributed. Result:
+`/tmp/caliber-beta-nov3-shard1/Checks.xcresult`. The broader earlier diagnostic is
+in `/tmp/caliber-beta-nov3-failure-triage.xcresult`. This closes the failure and
+cleanup concern for the FoodEntry suite only; the full broad UI suite still
+needs a fresh run. The owner reports the Developer
 Program charge was processed but access is not yet granted; Apple Support was
 contacted November 3, with resolution hoped for November 4. Xcode still exposes
 only “Personal Team”, with zero provisioned devices and no signing certificates.

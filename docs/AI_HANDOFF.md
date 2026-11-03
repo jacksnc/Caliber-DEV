@@ -40,15 +40,18 @@ default distribution checks fail only absent app/widget signing material.
 Hardware phone/iPad icon metadata and the compiled small icon are verified.
 All 149 Python script tests pass; lint/diff checks pass.
 
-November 3 QA triage: eight of nine previously failing UI cases pass when run
-serially on Compact QA. The remaining failure was the meal-switcher test's
-second Protein-field reveal after Reset: the row was above the current lazy Form
-viewport, but the test helper scrolled down when it could not query the offscreen
-row. The test now explicitly scrolls toward the top. The focused rerun is marked
-1/1 passed in `/tmp/caliber-beta-nov3-hub-fixed.xcresult`; Xcode subsequently
-hung waiting for worker materialization during session cleanup, so its process
-was interrupted and the command did not exit cleanly. The historical broad
-82/91 result remains the latest complete UI run.
+November 3 QA triage: eight of nine previously failing UI cases passed serially
+on Compact QA. The remaining meal-switcher failure came from the test helper
+scrolling down after Reset, away from an offscreen Protein field. The helper now
+explicitly scrolls toward the top. A fresh disposable-simulator run of the full
+`FoodEntryPass2UITests` suite then passed **7/7**, zero skipped, with a clean
+`xcodebuild` exit on iPhone 18 Pro. The corrected meal-switcher case passed in
+that full run. The runner removed only its temporary simulator; the owner's
+already-booted iPhone 17 simulator remained untouched. Six invalid-frame runtime
+warnings remain unattributed. Evidence:
+`/tmp/caliber-beta-nov3-shard1/Checks.xcresult`. This resolves the test and runner
+cleanup issue for that suite only. The historical broad 82/91 result remains the
+latest full-app UI run; a fresh broad run is still required.
 
 Physical signing remains blocked: zero valid local signing identities and no
 physical iPhone available to Apple's device service. On November 3, the owner
