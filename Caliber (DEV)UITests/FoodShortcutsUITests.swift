@@ -163,6 +163,7 @@ final class FoodShortcutsUITests: XCTestCase {
     let search = app.searchFields.firstMatch
     XCTAssertTrue(search.waitForExistence(timeout: 5))
     search.tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
     search.typeText("oats rolled\n")
     XCTAssertEqual(search.value as? String, "oats rolled")
     // The searchable List creates the catalog row lazily below the food-entry hub.
@@ -191,6 +192,8 @@ final class FoodShortcutsUITests: XCTestCase {
     adjust.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     let calories = app.textFields["Calories"]
     reveal(calories, in: app)
+    // Ensure the macro editor has keyboard focus before replacing its existing value.
+    calories.tap()
     replace(calories, with: "800.5")
     app.buttons["nutritionKeyboardDone"].tap()
     reveal(app.buttons["referenceUnit"], in: app, towardTop: true)

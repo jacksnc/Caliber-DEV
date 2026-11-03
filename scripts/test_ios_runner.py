@@ -12,12 +12,16 @@ import test_ios as runner
 
 class IOSRunnerTests(unittest.TestCase):
     def test_shards_cover_every_reviewed_suite_once(self):
-        shards = [runner.selected_tests(shard=f'{i}/4') for i in range(1, 5)]
+        count = len(runner.UI_SUITE_SHARDS)
+        shards = [runner.selected_tests(shard=f'{i}/{count}') for i in range(1, count + 1)]
         flattened = [value for shard in shards for value in shard]
         expected = {f'-only-testing:Caliber (DEV)UITests/{s}' for s in runner.UI_SUITES}
         self.assertEqual(set(flattened), expected)
         self.assertEqual(len(flattened), len(expected))
-        self.assertEqual(runner.selected_tests(shard='1/4'), shards[0])
+        self.assertEqual(runner.selected_tests(shard=f'1/{count}'), shards[0])
+        self.assertEqual(shards[2], [
+            '-only-testing:Caliber (DEV)UITests/TodayInfoCardPagerUITests'
+        ])
 
     def test_invalid_shards_fail_before_any_device_action(self):
         for value in ['0/4', '5/4', '1/0', '1/99', 'invalid', '1/2/3']:
@@ -60,6 +64,8 @@ class IOSRunnerTests(unittest.TestCase):
                 runner.run_tests(Path(output), unit_only=True)
             calls = [c.args[0] for c in run.call_args_list]
             self.assertIn(f'platform=iOS Simulator,id={created}', calls[0])
+            self.assertEqual(calls[0][calls[0].index('-default-test-execution-time-allowance') + 1], '420')
+            self.assertEqual(calls[0][calls[0].index('-maximum-test-execution-time-allowance') + 1], '600')
             self.assertEqual(calls[1:], [['xcrun', 'simctl', 'shutdown', created],
                                          ['xcrun', 'simctl', 'delete', created]])
             self.assertNotIn(personal, ' '.join(' '.join(c) for c in calls))

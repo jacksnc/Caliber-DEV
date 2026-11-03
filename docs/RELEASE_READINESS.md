@@ -54,7 +54,7 @@ and [TestFlight distribution](https://help.apple.com/xcode/mac/current/en.lproj/
 
 | Priority | Concrete action | Current evidence |
 |---|---|---|
-| 1 | Review and commit the existing QA corrections, resolve remaining failures, and rerun regression on that exact commit. | Latest broad UI run remains 82/91. The post-Reset Protein-row reveal is corrected. On November 3, all seven `FoodEntryPass2UITests` passed on the disposable-simulator runner with a clean exit: `/tmp/caliber-beta-nov3-shard1/Checks.xcresult`; six invalid-frame warnings remain unattributed. The full broad suite still needs a fresh green run. See `docs/parallel/release-beta/SESSION.md`. |
+| 1 | Review and commit the existing QA corrections, resolve remaining failures, and rerun regression on that exact commit. | Latest broad UI run remains 82/91. FoodEntry passed 7/7; the other 12 cases in the next mixed shard passed; the two-test Today card suite passed alone on a fresh simulator. The mixed-shard failure is an Apple simulator `backboardd` SIGTRAP after assertions, so the suite now has a dedicated fifth CI shard. Runner test limits are set to 420/600 seconds. Shards 4 and 5 plus cloud CI still need a full green run. See `docs/parallel/release-beta/SESSION.md`. |
 | 2 | Install the approved normal Home Screen icon and verify compiled phone/iPad icon metadata. | PASS — gold-on-black asset is installed; the new hardware archive includes phone/iPad icon metadata and passes all 10 compile-only packaging checks. Physical Home Screen appearance remains open. |
 | 3 | Select the owner's enrolled Apple team and confirm production app/extension/App Group identifiers, then sign and validate the exact archive. | Owner reports the charge processed but Apple has not granted Developer Program access. Support is pending; no valid local signing identity or DEVELOPMENT_TEAM. This archive explicitly disables signing. Current identifier is `CAL.Caliber--DEV-`, widget suffix `.widgets`; do not rename stores or App Groups silently. |
 | 4 | Exercise the signed build on a physical iPhone. | Camera scanning, real Health permissions/source data, Home Screen widgets/redaction, cold launches, and protected storage/backup behavior need device evidence. |
@@ -78,12 +78,12 @@ uploading a build do not establish feature completeness or review clearance.
 - All 149 Python tests, Foundation lint, strict Dynamic Type lint (242 files,
   zero findings), YAML parsing and diff checks pass. Two exported Frost AX5
   screenshots and the compiled small icon were visually inspected.
-- CI now covers all 24 reviewed fixture suites in four balanced independent
+- CI now covers all 24 reviewed fixture suites in five independent
   read-only shards, with a fresh disposable simulator per invocation. New source
   suites require review; only Xcode's two unasserting persistent-store template
   cases are excluded. Cloud results/full fixture regression remain pending.
 - The first published CI attempt reached the backend, but the release archive
-  and four UI shards failed before tests ran: Xcode 26.6 could not type-check
+  and four original UI shards failed before tests ran: Xcode 26.6 could not type-check
   the spark drawing expression in `HeliosDesign/SwiftUI/Feedback.swift`. The
   capsule modifiers now live in a small private subview, preserving the same
   motion and appearance. The 48-test HeliosDesign package suite passes locally

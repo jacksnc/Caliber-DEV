@@ -23,9 +23,11 @@ tests pass; Foundation/Dynamic Type lint and YAML parsing pass. Layout warnings
 remain (3 and 8 in the focused UI logs); no source attribution or fix claimed.
 Exact summaries are in `docs/evidence/release-beta/test-results.json`.
 
-CI coverage expands from nine to 24 reviewed fixture suites in four balanced
-read-only shards, excluding only Xcode's two unasserting persistent-store
-template cases. It creates its own simulator, preserves separate artifacts,
+CI coverage expands from nine to 24 reviewed fixture suites in five read-only
+shards, with the accessibility-heavy Today info-card suite isolated because
+iOS 27 Simulator `backboardd` crashed in a long mixed run. Only Xcode's two
+unasserting persistent-store template cases are excluded. The runner creates
+its own simulator and preserves separate artifacts,
 and compiles/checks a hardware Release archive. Screenshot publication retains
 its trusted branch-only writer job. Cloud CI and the complete fixture regression
 remain pending; the earlier full 82/91 run is not a green result. The first CI
@@ -49,9 +51,16 @@ explicitly scrolls toward the top. A fresh disposable-simulator run of the full
 that full run. The runner removed only its temporary simulator; the owner's
 already-booted iPhone 17 simulator remained untouched. Six invalid-frame runtime
 warnings remain unattributed. Evidence:
-`/tmp/caliber-beta-nov3-shard1/Checks.xcresult`. This resolves the test and runner
-cleanup issue for that suite only. The historical broad 82/91 result remains the
-latest full-app UI run; a fresh broad run is still required.
+`/tmp/caliber-beta-nov3-shard1/Checks.xcresult`. In the long mixed UI shard,
+13/14 cases passed. Its final large-text Today-card test completed assertions,
+then Apple's simulator `backboardd` crashed with SIGTRAP in its IOSurface
+connection path during teardown. The same suite passed 2/2 alone on a fresh
+simulator (`/tmp/caliber-beta-nov3-today-shard/Checks.xcresult`); it now has its
+own fifth CI shard. The other 12 tests in the mixed shard passed
+(`/tmp/caliber-beta-nov3-shard2-rerun/Checks.xcresult`). Runner timeouts now
+match the documented 420-second default and 600-second maximum. The historical
+broad 82/91 result remains the latest complete run; the remaining two shards
+and full CI regression are still open.
 
 Physical signing remains blocked: zero valid local signing identities and no
 physical iPhone available to Apple's device service. On November 3, the owner

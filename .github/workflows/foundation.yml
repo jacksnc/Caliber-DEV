@@ -41,13 +41,13 @@ jobs:
   # UI tests and accessibility audits run on the newest Xcode on macOS 26, as close as
   # possible to the Xcode the owner develops with. The iOS 18.5 audit flagged text that passes there (D112).
   ui:
-    name: UI regression (${{ matrix.shard }}/4)
+    name: UI regression (${{ matrix.shard }}/5)
     runs-on: macos-26
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     permissions:
       contents: read
     steps:
@@ -61,7 +61,7 @@ jobs:
           echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
           DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
       - name: App and isolated UI tests
-        run: python3 scripts/test_ios.py --ui-shard '${{ matrix.shard }}/4' --output "$RUNNER_TEMP/CaliberIOS"
+        run: python3 scripts/test_ios.py --ui-shard '${{ matrix.shard }}/5' --output "$RUNNER_TEMP/CaliberIOS"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

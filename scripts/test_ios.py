@@ -7,13 +7,15 @@ import subprocess
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-# Balanced using the November 2 broad run, capping each historical stalled case
-# at the 420-second focused budget. Each group had about 25–26 minutes of work;
-# the expensive food-entry audit is kept alone. This is scheduling, not skipping.
+# Grouped using November 2 duration evidence. The accessibility-heavy Today card
+# suite runs alone because iOS 27 Simulator's backboardd crashed after a long
+# mixed suite, while the same tests passed on a fresh simulator. This is
+# scheduling, not skipping.
 UI_SUITE_SHARDS = [
     ['FoodEntryPass2UITests'],
     ['FoodShortcutsUITests', 'DiaryMealHeaderUITests', 'RecipeBuilderUITests',
-     'StackUITests', 'CustomExerciseUITests', 'TodayInfoCardPagerUITests'],
+     'StackUITests', 'CustomExerciseUITests'],
+    ['TodayInfoCardPagerUITests'],
     ['FoundationUITests', 'ResponsiveLayoutUITests', 'GoalSetupUITests',
      'WidgetRoutingUITests', 'DiaryV2UITests', 'HealthEnergyUITests',
      'WidgetSettingsUITests', 'LookbookPolishUITests'],
@@ -68,6 +70,8 @@ def run_tests(output, unit_only=False, shard=None):
             '-destination', f'platform=iOS Simulator,id={created}',
             '-derivedDataPath', str(output / 'DerivedData'), '-resultBundlePath', str(output / 'Checks.xcresult'),
             '-parallel-testing-enabled', 'NO', '-collect-test-diagnostics', 'never',
+            '-test-timeouts-enabled', 'YES', '-default-test-execution-time-allowance', '420',
+            '-maximum-test-execution-time-allowance', '600',
             *selectors, 'CODE_SIGNING_ALLOWED=NO'
         ], cwd=ROOT, check=True)
     finally:

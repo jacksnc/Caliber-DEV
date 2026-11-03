@@ -90,19 +90,22 @@ Independent reviews completed; findings and adopted/deferred decisions are in
 audit could not be sent after the Mac locked; no such review is claimed.
 
 CI previously selected only nine UI suites. All 24 reviewed fixture suites now
-appear once across four independent shards, balanced from historical duration
-evidence (~25–26 minutes each with individual stalled cases capped at 420 s).
+appear once across five independent shards, grouped from historical duration
+evidence. The accessibility-heavy Today info-card suite has its own fresh-
+simulator shard after iOS 27 Simulator's `backboardd` crashed in a long mixed
+run, while the same suite passed on a fresh simulator. Individual test limits
+are enabled with a 420-second default and 600-second maximum.
 Xcode's two nonasserting, persistent-store template cases remain explicitly
 excluded. A source-coverage test rejects newly unclassified suites. Native
 runner invocations create and clean up only their own disposable simulators.
-Unit tests remain a separate CI job. Four unique result artifacts prevent name
+Unit tests remain a separate CI job. Five unique result artifacts prevent name
 collisions. The existing trusted screenshot publication is moved to its own
 conditional writer job; UI jobs have read-only repository permissions. The
-gallery represents shard 1; all four result artifacts retain complete evidence.
+gallery represents shard 1; all five result artifacts retain complete evidence.
 The additional unsigned hardware archive job uses explicit bash pipefail so
 tee cannot mask a failed archive or checker. Ruby's YAML parser validates the
 workflow. The first cloud run reached the backend successfully, but the release
-archive and all four UI shards failed during compilation on the shared
+archive and all four original UI shards failed during compilation on the shared
 expression in `Packages/HeliosDesign/Sources/HeliosDesign/SwiftUI/Feedback.swift`
 (Xcode 26.6 could not type-check the spark's nested SwiftUI modifiers); UI tests
 did not start. The iOS unit job remained queued. The spark drawing is now
@@ -138,10 +141,18 @@ as a clean run. The follow-up repository runner then ran all seven
 `xcodebuild` exit**. The runner deleted only that simulator; the already-booted
 personal iPhone 17 simulator remained booted. Six invalid-frame runtime warnings
 were recorded and remain unattributed. Result:
-`/tmp/caliber-beta-nov3-shard1/Checks.xcresult`. The broader earlier diagnostic is
-in `/tmp/caliber-beta-nov3-failure-triage.xcresult`. This closes the failure and
-cleanup concern for the FoodEntry suite only; the full broad UI suite still
-needs a fresh run. The owner reports the Developer
+`/tmp/caliber-beta-nov3-shard1/Checks.xcresult`. The first mixed shard rerun
+passed 13/14; its final large-text Today-card test completed assertions before
+Apple's simulator `backboardd` crashed with SIGTRAP in the IOSurface connection
+path during teardown. The other 12 non-Today tests passed together, and the
+first Today-card test also passed, in
+`/tmp/caliber-beta-nov3-shard2-rerun/Checks.xcresult`. The full Today suite
+passed 2/2 alone on a fresh simulator in
+`/tmp/caliber-beta-nov3-today-shard/Checks.xcresult`. This is why the Today
+suite is isolated in the fifth UI shard. FoodEntry, the
+non-Today portion of the mixed shard, and the isolated Today suite pass; the
+remaining two shards still need local or cloud verification. The broader
+earlier diagnostic is in `/tmp/caliber-beta-nov3-failure-triage.xcresult`. The owner reports the Developer
 Program charge was processed but access is not yet granted; Apple Support was
 contacted November 3, with resolution hoped for November 4. Xcode still exposes
 only “Personal Team”, with zero provisioned devices and no signing certificates.
