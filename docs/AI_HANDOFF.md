@@ -40,9 +40,21 @@ default distribution checks fail only absent app/widget signing material.
 Hardware phone/iPad icon metadata and the compiled small icon are verified.
 All 149 Python script tests pass; lint/diff checks pass.
 
+November 3 QA triage: eight of nine previously failing UI cases pass when run
+serially on Compact QA. The remaining failure was the meal-switcher test's
+second Protein-field reveal after Reset: the row was above the current lazy Form
+viewport, but the test helper scrolled down when it could not query the offscreen
+row. The test now explicitly scrolls toward the top. The focused rerun is marked
+1/1 passed in `/tmp/caliber-beta-nov3-hub-fixed.xcresult`; Xcode subsequently
+hung waiting for worker materialization during session cleanup, so its process
+was interrupted and the command did not exit cleanly. The historical broad
+82/91 result remains the latest complete UI run.
+
 Physical signing remains blocked: zero valid local signing identities and no
-physical iPhone available to Apple's device service; owner confirms an active
-paid personal membership. The linked Xcode account currently shows only
+physical iPhone available to Apple's device service. On November 3, the owner
+reported that Apple's $100 Developer Program charge processed but account
+access has not been granted; Apple Support has been contacted, with resolution
+hoped for November 4. The linked Xcode account currently shows only
 “Personal Team”, zero provisioned devices and no signing certificates; refreshing
 manual profiles did not surface the enrolled team. Do not change bundle or App
 Group identifiers or weaken the existing capabilities/privacy boundary. No team,

@@ -462,7 +462,9 @@ final class FoodEntryPass2UITests: XCTestCase {
     reveal(resetButton, in: app)
     XCTAssertGreaterThanOrEqual(resetButton.frame.height, 47.5)
     resetButton.tap()
-    reveal(proteinField, in: app)
+    // Reset sits after the macro rows. After tapping it, Protein may be outside
+    // the lazy Form's accessibility tree, so explicitly scroll back toward it.
+    reveal(proteinField, in: app, towardTop: true)
     XCTAssertNotEqual(proteinField.value as? String, "35")
     replace(proteinField, with: "35")
     app.buttons["nutritionKeyboardDone"].tap()

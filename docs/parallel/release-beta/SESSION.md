@@ -77,8 +77,10 @@ keyboard, lazy-row and scroll discovery.
   phone icon was converted from Apple's optimized PNG and visually inspected.
   Provenance: `design/branding/app-icon.md`.
 - `xcrun devicectl list devices` currently lists only simulated devices; physical
-  iPhone evidence cannot yet be produced. Apple membership status asked through
-  an asynchronous owner question; owner confirms **active personal membership**.
+  iPhone evidence cannot yet be produced. On November 3, the owner reported that
+  Apple's $100 Developer Program charge processed but account access is still
+  pending, and that Apple Support has been contacted. Resolution is hoped for by
+  November 4, not confirmed. No enrolled team, certificate or profile is visible.
   Mac unlock and USB-connected/unlocked iPhone requested for the next signing
   stage. Keychain identity enumeration reports zero valid code-signing identities. Only an
   iOS 27 simulator runtime is installed; minimum-iOS execution remains open.
@@ -121,11 +123,22 @@ validation and App Store validation are still required, not inferred from a
 successful archive or metadata check.
 
 The historical full suite remains 82/91; no green full-suite or distribution
-claim. The owner confirms an active paid personal Developer membership, but
-Xcode currently exposes only “Personal Team”, with zero provisioned devices and
-no signing certificates; downloading manual profiles did not surface the
-enrolled team. The plugged iPhone still reports unavailable to Apple's device
-service. Do not change identifiers, App Groups, capabilities or account data to
+claim. A November 3 serial rerun of the nine previously failing cases on the
+dedicated Compact QA simulator passed 8/9. The sole failure was
+`FoodEntryPass2UITests.testHubMealSwitcherCarriesIntoReferenceReviewKeepsReportedCaloriesAndResetsCleanly`:
+after Reset, the offscreen Protein row was no longer in the lazy Form's
+accessibility tree, while the helper defaulted to scrolling farther down. The
+test now explicitly scrolls toward the top for that second reveal. Its focused
+rerun is marked 1/1 passed in
+`/tmp/caliber-beta-nov3-hub-fixed.xcresult`. Xcode then hung waiting for test
+workers to materialize during cleanup; interruption canceled only the runner,
+so this is a passing test case but not a clean `xcodebuild` exit or full-suite
+pass. The broader diagnostic is in
+`/tmp/caliber-beta-nov3-failure-triage.xcresult`. The owner reports the Developer
+Program charge was processed but access is not yet granted; Apple Support was
+contacted November 3, with resolution hoped for November 4. Xcode still exposes
+only “Personal Team”, with zero provisioned devices and no signing certificates.
+Do not change bundle or App Group identifiers, capabilities or account data to
 work around this. Signing, upload and physical-device checks remain open. No
 store/provider/account configuration changed. Opening this isolated project
 updated only its local per-user scheme ordering file; it is uncommitted.

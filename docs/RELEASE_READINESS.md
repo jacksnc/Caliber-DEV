@@ -1,7 +1,11 @@
-# iPhone beta release preparation — November 2, 2026
+# iPhone beta release preparation — updated November 3, 2026
 
 Target: a reviewed, signed TestFlight beta before public App Store submission.
 This checkpoint verifies packaging and compilation, not release approval.
+Owner update: Apple processed the $100 Developer Program charge, but account
+access is not granted yet. Apple Support has been contacted; the owner hopes for
+resolution by November 4. Signing remains blocked until the enrolled team is
+visible in Xcode.
 
 ## Source and scope
 
@@ -50,9 +54,9 @@ and [TestFlight distribution](https://help.apple.com/xcode/mac/current/en.lproj/
 
 | Priority | Concrete action | Current evidence |
 |---|---|---|
-| 1 | Review and commit the existing QA corrections, resolve remaining failures, and rerun regression on that exact commit. | Latest recorded full UI run is 82/91; focused reruns do not establish a green full run. Read `docs/parallel/integrated-iphone/VERIFICATION.md` in the original QA checkout. |
+| 1 | Review and commit the existing QA corrections, resolve remaining failures, and rerun regression on that exact commit. | Latest broad UI run remains 82/91. November 3 triage passed 8/9 previously failing cases. The remaining failure was a test scroll-direction issue after Reset; the test now explicitly scrolls toward the Protein row, and its focused rerun is marked 1/1 passed in `/tmp/caliber-beta-nov3-hub-fixed.xcresult`. Xcode hung during test-runner cleanup, so there is no clean command exit or full-suite pass. See `docs/parallel/release-beta/SESSION.md`. |
 | 2 | Install the approved normal Home Screen icon and verify compiled phone/iPad icon metadata. | PASS — gold-on-black asset is installed; the new hardware archive includes phone/iPad icon metadata and passes all 10 compile-only packaging checks. Physical Home Screen appearance remains open. |
-| 3 | Select the owner's enrolled Apple team and confirm production app/extension/App Group identifiers, then sign and validate the exact archive. | Owner confirms active personal membership. No valid local signing identity or DEVELOPMENT_TEAM; this archive explicitly disables signing. Current identifier is `CAL.Caliber--DEV-`, widget suffix `.widgets`; do not rename stores or App Groups silently. |
+| 3 | Select the owner's enrolled Apple team and confirm production app/extension/App Group identifiers, then sign and validate the exact archive. | Owner reports the charge processed but Apple has not granted Developer Program access. Support is pending; no valid local signing identity or DEVELOPMENT_TEAM. This archive explicitly disables signing. Current identifier is `CAL.Caliber--DEV-`, widget suffix `.widgets`; do not rename stores or App Groups silently. |
 | 4 | Exercise the signed build on a physical iPhone. | Camera scanning, real Health permissions/source data, Home Screen widgets/redaction, cold launches, and protected storage/backup behavior need device evidence. |
 | 5 | Finish actual beta scope and data review. | COMPLIANCE.md contains open release gates; Stack calculator remains gated. Restaurant candidate/reuse review remains separate in `codex/restaurant-data-intake`. Hosted recovery email setup is pending per owner choice. Do not claim these dependencies are complete. |
 | 6 | Prepare App Store Connect beta information and disclosures for the exact build. | Privacy/support contact and URLs, privacy answers, screenshots, review notes, and owner submission approval remain open. No account, provider, or store configuration changed here. |
