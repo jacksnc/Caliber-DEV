@@ -1,4 +1,5 @@
 import CaliberCore
+import HeliosDesign
 import PhotosUI
 import SwiftData
 import SwiftUI
@@ -8,6 +9,7 @@ import UIKit
 /// weight here cannot change an existing check-in when the user taps Cancel.
 struct ProgressEntryForm: View {
   @Environment(\.locale) private var locale
+  @Environment(\.heliosTheme) private var theme
   @Environment(\.modelContext) private var modelContext
   @Environment(\.dismiss) private var dismiss
   @EnvironmentObject private var runtime: FoundationRuntime
@@ -123,6 +125,8 @@ struct ProgressEntryForm: View {
       .caliberScreen()
       .navigationTitle(entry == nil ? "Add Progress" : "Edit Progress")
       .navigationBarTitleDisplayMode(.inline)
+      .toolbarBackground(theme.palette.opaque.base.color, for: .navigationBar)
+      .toolbarBackground(.visible, for: .navigationBar)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel") {

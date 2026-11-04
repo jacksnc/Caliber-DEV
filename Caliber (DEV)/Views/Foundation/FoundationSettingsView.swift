@@ -1,8 +1,10 @@
 import CaliberCore
+import HeliosDesign
 import SwiftUI
 
 struct FoundationSettingsView: View {
   @EnvironmentObject private var runtime: FoundationRuntime
+  @Environment(\.heliosTheme) private var theme
   @AppStorage("widgets.shareNutrition.v1") private var sharesWidgetNutrition = false
   private static var thirdPartyNotices: String {
     guard let url = Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt"),
@@ -128,6 +130,9 @@ struct FoundationSettingsView: View {
       }
       .listRowBackground(CaliberRowBackground())
     }
-    .caliberScreen().navigationTitle("Settings")
+    .caliberScreen()
+    .navigationTitle("Settings")
+    .toolbarBackground(theme.palette.opaque.base.color, for: .navigationBar)
+    .toolbarBackground(.visible, for: .navigationBar)
   }
 }

@@ -1,5 +1,17 @@
 # Decisions — Phase 0, 2026-10-07
 
+## V219 — Evidence-led finishing polish (2026-11-04)
+
+Apply only small presentation corrections that Codex can reproduce in the
+existing Frost/AX5 demo captures: make the disabled fixed Save action readable,
+keep Diary action symbols compact while their labels remain scalable, and use
+opaque theme surfaces behind Settings and Progress navigation titles. Clip the
+existing seasonal logo to rounded presentation corners without changing its
+approved pixels. Do not infer new requirements from the models' unverified
+claims, change seasonal dates, hide user data behind a new toggle, add new
+widget payloads, or redesign food math/storage. Record evidence in
+`parallel/final-visual-pass/SESSION.md`.
+
 ## Beta regression and fixture CI ownership — 2026-11-02
 
 Integrate the reviewed QA patch into the release branch while preserving the

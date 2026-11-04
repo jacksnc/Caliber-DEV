@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-04 — Evidence-led visual finishing pass
+
+- Improve disabled Save legibility in the accessibility-size Add Food footer
+  without enabling invalid saves.
+- Keep Diary action icons compact while retaining scalable, visible action names.
+- Give Frost Settings and Progress forms opaque theme-matched navigation bars.
+- Round the seasonal logo tile's corners without editing the approved assets.
+- Preserve existing card paging, widget opt-in, privacy, storage and calculations.
+- Focused simulator verification is recorded in the visual-pass session note.
+
 ## 2026-11-02 — Beta build compatibility
 
 - Split the celebration spark drawing into a private view after the first

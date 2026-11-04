@@ -19,6 +19,9 @@ struct SeasonalAppearanceSettingsSection: View {
       if season == .christmas {
         Image("HeliosChristmasMark")
           .resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 144)
+          // The supplied mark has a light/dark square background. Rounded clipping
+          // makes that artwork read as a deliberate seasonal tile on Frost and Graphite.
+          .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
           .accessibilityLabel("Helios Christmas infinity logo with a snowflake")
         Toggle("Snowfall Motion", isOn: $motionEnabled)
           .accessibilityIdentifier("seasonalSnowMotion")

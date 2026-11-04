@@ -90,11 +90,11 @@ struct AddFoodView: View {
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(
-              canSave ? theme.palette.accent.base.color : theme.palette.text.secondary.color
-            )
+            .buttonStyle(ManualFoodSaveButtonStyle())
             .disabled(!canSave)
+            .accessibilityHint(
+              canSave ? "Saves this food entry" : "Enter all four nutrition values before saving."
+            )
             .accessibilityIdentifier("manualFoodSave")
 
             Button {
@@ -253,6 +253,33 @@ struct AddFoodView: View {
     } catch {
       saveError = error.localizedDescription
     }
+  }
+}
+
+/// Keeps the fixed Save action readable while SwiftUI reports that it is disabled.
+/// The action remains disabled; the neutral fill and hint explain how to enable it.
+private struct ManualFoodSaveButtonStyle: ButtonStyle {
+  @Environment(\.heliosTheme) private var theme
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+    configuration.label
+      .foregroundStyle(
+        isEnabled ? theme.palette.text.onAccent.color : theme.palette.text.primary.color
+      )
+      .background {
+        shape.fill(
+          isEnabled ? theme.palette.accent.base.color : theme.palette.opaque.base.color
+        )
+      }
+      .overlay {
+        shape.strokeBorder(
+          isEnabled ? theme.palette.accent.base.color : theme.palette.border.hairline.color,
+          lineWidth: 1
+        )
+      }
+      .opacity(configuration.isPressed ? 0.86 : 1)
   }
 }
 

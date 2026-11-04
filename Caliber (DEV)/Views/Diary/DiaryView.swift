@@ -146,10 +146,20 @@ struct DiaryView: View {
 
   private var libraryLink: some View {
     NavigationLink(value: CaliberFuelDestination.library) {
-      Label("Food Library", systemImage: "books.vertical")
-        .frame(maxWidth: .infinity, minHeight: 48)
+      HStack(spacing: 8) {
+        Image(systemName: "books.vertical")
+          // helios-lint: allow(fixed-system-font) reason Keep the symbol compact while its label scales.
+          .font(.system(size: 20, weight: .medium))
+          .frame(width: 28, height: 28)
+          .accessibilityHidden(true)
+        Text("Food Library")
+          .fixedSize(horizontal: false, vertical: true)
+          .multilineTextAlignment(.leading)
+      }
+      .frame(maxWidth: .infinity, minHeight: 48)
     }
     .buttonStyle(.heliosSecondary)
+    .accessibilityLabel("Food Library")
     .accessibilityIdentifier("openFoodLibrary")
   }
 
@@ -157,10 +167,20 @@ struct DiaryView: View {
     Button {
       copyRequest = DiaryCopyRequest(date: selectedDate, meal: nil)
     } label: {
-      Label("Copy a Day", systemImage: "doc.on.doc")
-        .frame(maxWidth: .infinity, minHeight: 48)
+      HStack(spacing: 8) {
+        Image(systemName: "doc.on.doc")
+          // helios-lint: allow(fixed-system-font) reason Keep the symbol compact while its label scales.
+          .font(.system(size: 20, weight: .medium))
+          .frame(width: 28, height: 28)
+          .accessibilityHidden(true)
+        Text("Copy a Day")
+          .fixedSize(horizontal: false, vertical: true)
+          .multilineTextAlignment(.leading)
+      }
+      .frame(maxWidth: .infinity, minHeight: 48)
     }
     .buttonStyle(.heliosSecondary)
+    .accessibilityLabel("Copy a Day")
     .accessibilityIdentifier("diaryCopyDay")
   }
 

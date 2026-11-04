@@ -1,5 +1,23 @@
 # Caliber AI handoff
 
+## Final visual pass — 2026-11-04
+
+Owner requested a final visual/feature pass and separate AI critiques. Codex
+reviewed the existing native app surfaces; Claude Opus 5.5 and Gemini 3.8 Flash
+Medium supplied independent read-only critiques. Work is isolated on
+`codex/final-visual-pass` at `/Users/jcrock/Documents/Codex/Caliber-final-visual-pass`.
+The release-readiness source is the base; the owner's `codex/local-preview`
+checkout was not touched.
+
+Screenshot-backed polish addresses the low-contrast disabled manual-food Save
+at Frost AX5, compact Diary top-action symbols that still retain scalable text,
+opaque Frost navigation bars on Settings and Progress forms, and rounded
+presentation corners for the Christmas logo tile. Existing swipeable cards,
+meal headings, widget privacy/opt-in and food review behavior remain in place.
+No food data, storage, health math, provider, feature-flag, or privacy behavior
+changed; no migration. See `parallel/final-visual-pass/SESSION.md` for adopted
+and deferred review ideas, exact checks, evidence, and current test status.
+
 ## Active beta checklist integration — 2026-11-02
 
 Owner authorized the beta checklist and Claude/Gemini delegation. Current work:
