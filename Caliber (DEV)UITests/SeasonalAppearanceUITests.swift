@@ -75,8 +75,11 @@ final class SeasonalAppearanceUITests: XCTestCase {
     XCTAssertNotEqual(
       try backgroundSample(app.screenshot()), snowBefore, "Live snow must change the background")
     capture("Christmas Graphite Today with falling snow", app: app)
-    app.buttons["todayFuel-page-protein"].tap()
-    XCTAssertTrue(app.buttons["todayFuel-page-protein"].isSelected)
+    app.buttons["todayFuelOverview-protein"].tap()
+    let protein = app.buttons["todayFuel-page-protein"]
+    XCTAssertTrue(protein.waitForExistence(timeout: 5))
+    XCTAssertTrue(protein.isSelected)
+    app.buttons["todayFuelDetailsDone"].tap()
     app.openSettings()
     let motion = app.switches["seasonalSnowMotion"]
     reveal(motion, in: app)
@@ -86,8 +89,8 @@ final class SeasonalAppearanceUITests: XCTestCase {
     XCTAssertEqual(motion.value as? String, "0")
     app.leaveProfile()
     app.tab("Fuel").tap()
-    reveal(app.buttons["diaryAddFood"], in: app)
-    app.buttons["diaryAddFood"].tap()
+    reveal(app.buttons["diaryAdd-breakfast"], in: app)
+    app.buttons["diaryAdd-breakfast"].tap()
     XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
   }
 

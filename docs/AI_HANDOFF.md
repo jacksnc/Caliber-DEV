@@ -1,5 +1,35 @@
 # Caliber AI handoff
 
+## Reference layout match — 2026-11-16
+
+The owner supplied four Claude screenshot sheets. The working branch is
+`codex/lookbook-reference-match` in `Caliber-macro-mix-beta`, based on `22ac7ae`.
+Claude's actual native handoff is on `origin/astra/foundation` (`4e78b6f` observed);
+it diverges from the Macro Mix and widget work. In particular, its more recent
+Fuel week strip is not in the supplied screenshots.
+
+Keep the reference overview compact: Today shows four rings, Left/Eaten
+and a metric legend. Fuel shows its library, date and Copy a Day, one compact
+nutrition card, then leading meal headings with separate copy and add targets.
+Tap the nutrition ring or a metric for the existing Macro Mix Score, projection,
+balances, swipeable cards and Health breakdown. Populated meal headers show
+meal macro totals on tap. The floating + and selected-meal routes still open
+the existing food review. Train, Stack and Progress use the top utility controls
+from the screenshots. Progress puts check-ins before the nutrition charts;
+Restaurants uses one native navigation title. No migration is needed.
+
+Foundation lint, five Macro Mix engine tests, and an unsigned simulator
+build passed. Four fixture UI cases passed on iPhone 17 (iOS 27.0): Graphite
+and Frost Diary summaries and Breakfast routes, score agreement across Today
+and Diary, and Today nutrition paging/swipes. On iPhone SE (3rd generation),
+Frost Diary passed its largest-text audit and Breakfast route, and Today passed
+its largest-text nutrition paging check.
+Screenshots and test logs are in `/tmp/caliber-reference-qa`.
+The final nested Profile route adjustment rebuilt successfully; the fixture
+checks above exercised the reference layout before that adjustment. Check the
+remaining workout, Profile and food entry detail screens before declaring parity.
+The owner's device build is separate.
+
 ## Macro Mix and medium widget beta
 
 Work is isolated on `codex/macro-mix-beta`, based on `6d09ccc`. Today and

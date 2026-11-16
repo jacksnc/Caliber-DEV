@@ -27,23 +27,20 @@ struct TodayFoundationView: View {
 
   var body: some View {
     NavigationStack {
-      ScrollViewReader { scroll in
-        ScrollView {
-          VStack(alignment: .leading, spacing: HeliosTokens.space(3)) {
-            CaliberHeader(
-              "Today", identifier: "Today",
-              overline: Text(day, format: .dateTime.weekday(.wide).month(.wide).day()))
-            TodayFuelCard(entries: today, profile: profiles.first) {
-              scroll.scrollTo(TodayFuelCard.detailID, anchor: .top)
-            }
-            TodayTrainCard(workouts: workouts)
-            tiles
-            demoCard
-          }
-          .padding(.horizontal, HeliosTokens.space(4))
-          .padding(.top, HeliosTokens.space(1))
-          .padding(.bottom, HeliosTokens.space(4))
+      ScrollView {
+        VStack(alignment: .leading, spacing: HeliosTokens.space(4)) {
+          CaliberHeader(
+            "Today", identifier: "Today",
+            overline: Text(day, format: .dateTime.weekday(.wide).month(.wide).day()),
+            referenceLayout: true)
+          TodayFuelCard(entries: today, profile: profiles.first)
+          TodayTrainCard(workouts: workouts)
+          tiles
+          demoCard
         }
+        .padding(.horizontal, HeliosTokens.space(4))
+        .padding(.top, HeliosTokens.space(1))
+        .padding(.bottom, HeliosTokens.space(4))
       }
       .caliberScreen()
       .compactNavigationTitle("Today")
@@ -124,22 +121,19 @@ private enum TodayFuelPage: String, CaliberInfoCardPage, CaseIterable {
   }
 }
 
-/// "Nutrition today": a swipeable card with Calories, Protein, Carbs and Fat pages. Each page
-/// shows one centered ring with what is left (or eaten) and the eaten and goal figures, from
-/// the day's logged totals and saved goals only.
+/// A compact view of all four targets, with the swipeable pages and score one tap away.
 private struct TodayFuelCard: View {
-  static let detailID = "today-fuel-detail"
   @EnvironmentObject private var healthEnergy: HealthEnergyModel
   @State private var goalTime = Date.now
   let entries: [DiaryEntry]
   let profile: UserProfile?
-  let revealDetail: () -> Void
   @EnvironmentObject private var runtime: FoundationRuntime
   @Environment(\.heliosTheme) private var theme
   @Environment(\.locale) private var locale
   @Environment(\.caliberProfileAction) private var openProfile
   @Environment(\.selectCaliberTab) private var selectTab
   @State private var showsLeft = true
+  @State private var showsDetails = false
   /// The visible fuel page. Starts on Calories and never advances by itself.
   @State private var page = TodayFuelPage.calories
   /// The ring grows with text size so its centre label always has room.
@@ -168,8 +162,7 @@ private struct TodayFuelCard: View {
   }
 
   /// Calories, protein, carbs and fat from the day's logged totals and saved goals only.
-  private func row(_ page: TodayFuelPage) -> Row {
-    let totals = MacroCalculator.totals(for: entries)
+  private func row(_ page: TodayFuelPage, totals: MacroTotals) -> Row {
     let energyUnit = runtime.settings.energyUnit
     let palette = theme.palette.data
     switch page {
@@ -201,35 +194,171 @@ private struct TodayFuelCard: View {
   }
 
   var body: some View {
-    let selected = row(page)
-    VStack(alignment: .leading, spacing: HeliosTokens.space(4)) {
-      header(hasGoal: selected.goal != nil)
-      MacroMixCard(
-        totals: MacroCalculator.totals(for: entries),
-        profile: profile, hasEntries: !entries.isEmpty, isToday: true
-      ) { nutrient in
-        switch nutrient {
-        case .protein: page = .protein
-        case .carbs: page = .carbs
-        case .fat: page = .fat
+    let totals = MacroCalculator.totals(for: entries)
+    let rows = TodayFuelPage.allCases.map { row($0, totals: totals) }
+    let energy = rows[0]
+    VStack(alignment: .leading, spacing: HeliosTokens.space(3)) {
+      header(hasGoal: energy.goal != nil)
+      if typeSize.isAccessibilitySize {
+        stackedOverview(rows, energy: energy)
+      } else {
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .center, spacing: HeliosTokens.space(3)) {
+            overviewRing(rows, energy: energy, diameter: 168)
+            overviewLegend(rows, inline: true)
+          }
+          stackedOverview(rows, energy: energy)
         }
-        revealDetail()
       }
-      Divider()
-      CaliberInfoCardPager(
-        pages: TodayFuelPage.allCases, selection: $page, identifier: "todayFuel",
-        cardName: String(localized: "Today's nutrition"),
-        detail: { tabValue(row($0)) }
-      ) { page in
-        panel(row(page))
-      }
-      .id(Self.detailID)
-      if let profile { HealthEnergyGoalBreakdown(base: profile.dailyCalorieGoal) }
       if entries.isEmpty { emptyDay }
-      if selected.goal == nil { goalHint }
+      if energy.goal == nil { goalHint }
     }
-    .v2Surface()
+    .v2Surface(level: .overlay)
     .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { goalTime = $0 }
+    .sheet(isPresented: $showsDetails) { details }
+  }
+
+  private func openDetails(_ metric: TodayFuelPage) {
+    page = metric
+    showsDetails = true
+  }
+
+  private func stackedOverview(_ rows: [Row], energy: Row) -> some View {
+    VStack(spacing: HeliosTokens.space(3)) {
+      overviewRing(rows, energy: energy, diameter: 144)
+      overviewLegend(rows, inline: false)
+    }
+    .frame(maxWidth: .infinity)
+  }
+
+  private func overviewRing(_ rows: [Row], energy: Row, diameter: CGFloat) -> some View {
+    let shown = figure(energy)
+    return Button {
+      openDetails(.calories)
+    } label: {
+      VStack(spacing: HeliosTokens.space(2)) {
+        MacroRings(
+          rings: rows.map { row in
+            (row.goal.map { row.eaten / $0 } ?? 0, row.color)
+          }, lineWidth: 9, gap: 3, centerInset: 41
+        ) {
+          if !typeSize.isAccessibilitySize { ringFigure(shown, compact: true) }
+        }
+        .frame(width: diameter, height: diameter)
+        if typeSize.isAccessibilitySize { ringFigure(shown) }
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text(shown.spoken))
+    .accessibilityHint("Opens nutrition details and Macro Mix Score")
+    .accessibilityIdentifier("todayFuelOverview")
+  }
+
+  private func overviewLegend(_ rows: [Row], inline: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(TodayFuelPage.allCases, id: \.self) { metric in
+        if let index = TodayFuelPage.allCases.firstIndex(of: metric) {
+          legendButton(for: metric, row: rows[index], inline: inline)
+        }
+      }
+    }
+  }
+
+  private func legendButton(for metric: TodayFuelPage, row: Row, inline: Bool) -> some View {
+    let label: Text =
+      metric == .calories
+      ? Text("Energy · \(row.unit)") : Text("\(Text(row.title)) · g")
+    let eaten = number(row.eaten, digits: 0)
+    let target = row.goal.map { number($0, digits: 0) }
+    let voiceValue =
+      target.map { "\(eaten) \(row.unit) eaten, \($0) \(row.unit) goal" } ?? tabValue(row)
+
+    return Button {
+      openDetails(metric)
+    } label: {
+      HStack(alignment: .top, spacing: 5) {
+        Circle().fill(row.color).frame(width: 8, height: 8)
+          .padding(.top, 4)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 0) {
+          label.heliosFont(.caption)
+            .foregroundStyle(theme.palette.text.secondary.color)
+          ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+              Text(eaten).heliosFont(.bodyStrong)
+              if let target {
+                Text("/ \(target)").heliosFont(.caption)
+                  .foregroundStyle(theme.palette.text.secondary.color)
+              }
+            }
+            VStack(alignment: .leading, spacing: 0) {
+              Text(eaten).heliosFont(.bodyStrong)
+              if let target {
+                Text("of \(target)").heliosFont(.caption)
+                  .foregroundStyle(theme.palette.text.secondary.color)
+              }
+            }
+          }
+        }
+        .fixedSize(horizontal: inline, vertical: true)
+      }
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text(row.title))
+    .accessibilityValue(voiceValue)
+    .accessibilityHint("Opens nutrition details")
+    .accessibilityIdentifier("todayFuelOverview-\(metric.rawValue)")
+  }
+
+  private var details: some View {
+    let totals = MacroCalculator.totals(for: entries)
+    return NavigationStack {
+      ScrollViewReader { scroll in
+        ScrollView {
+          VStack(alignment: .leading, spacing: HeliosTokens.space(4)) {
+            MacroMixCard(
+              totals: totals,
+              profile: profile, hasEntries: !entries.isEmpty, isToday: true
+            ) { nutrient in
+              switch nutrient {
+              case .protein: page = .protein
+              case .carbs: page = .carbs
+              case .fat: page = .fat
+              }
+              scroll.scrollTo("today-nutrition-pages", anchor: .top)
+            }
+            .v2Surface()
+            VStack(spacing: HeliosTokens.space(3)) {
+              if row(page, totals: totals).goal != nil { modeSwitch }
+              CaliberInfoCardPager(
+                pages: TodayFuelPage.allCases, selection: $page, identifier: "todayFuel",
+                cardName: String(localized: "Today's nutrition"),
+                detail: { tabValue(row($0, totals: totals)) }
+              ) { page in
+                panel(row(page, totals: totals))
+              }
+              if let profile { HealthEnergyGoalBreakdown(base: profile.dailyCalorieGoal) }
+            }
+            .v2Surface()
+            .id("today-nutrition-pages")
+          }
+          .padding(HeliosTokens.space(4))
+        }
+      }
+      .caliberScreen()
+      .navigationTitle("Nutrition details")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Done") { showsDetails = false }
+            .accessibilityIdentifier("todayFuelDetailsDone")
+        }
+      }
+    }
+    .defersExternalWidgetNavigation()
   }
 
   /// One page: its name, the ring with what is left (or eaten), and eaten / goal under it.
@@ -257,29 +386,39 @@ private struct TodayFuelCard: View {
 
   /// Title and the Left/Eaten switch; the switch drops below the title when they do not fit.
   @ViewBuilder private func header(hasGoal: Bool) -> some View {
+    let title = Button {
+      openDetails(.calories)
+    } label: {
+      Text("Fuel").heliosFont(.bodyStrong)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint("Opens nutrition details and Macro Mix Score")
+    .accessibilityIdentifier("todayFuelDetails")
+
     if hasGoal {
       ViewThatFits(in: .horizontal) {
         HStack {
-          SectionHeader("Nutrition today")
+          title
           modeSwitch
         }
         VStack(alignment: .leading, spacing: HeliosTokens.space(2)) {
-          SectionHeader("Nutrition today")
+          title
           modeSwitch
         }
       }
     } else {
-      SectionHeader("Nutrition today")
+      title
     }
   }
 
   private var modeSwitch: some View {
-    HStack(spacing: 2) {
+    HStack(spacing: 4) {
       modeChip("Left", isLeft: true)
       modeChip("Eaten", isLeft: false)
     }
-    .padding(3)
-    .background { HeliosSegmentTrack(cornerRadius: 14) }
+    .fixedSize(horizontal: true, vertical: false)
   }
 
   /// Nothing logged yet: say so, and offer the Fuel tab where the day's meals are added.
@@ -359,17 +498,26 @@ private struct TodayFuelCard: View {
     Button {
       showsLeft = isLeft
     } label: {
-      Text(title).heliosFont(.footnote)
-        .foregroundStyle(
-          showsLeft == isLeft ? theme.palette.accent.base.color : theme.palette.text.secondary.color
-        )
-        .padding(.horizontal, 12)
-        .frame(minHeight: 42)
-        .background {
-          if showsLeft == isLeft { HeliosSegmentHighlight(cornerRadius: 11) }
+      Label {
+        Text(title)
+      } icon: {
+        if showsLeft == isLeft { Image(systemName: "checkmark").accessibilityHidden(true) }
+      }
+      .heliosFont(.footnote)
+      .foregroundStyle(
+        showsLeft == isLeft ? theme.palette.accent.base.color : theme.palette.text.secondary.color
+      )
+      .padding(.horizontal, 12)
+      .frame(minHeight: 42)
+      .background {
+        if showsLeft == isLeft {
+          HeliosSegmentHighlight(cornerRadius: 11)
+        } else {
+          HeliosSegmentTrack(cornerRadius: 11)
         }
-        .padding(.vertical, 3)
-        .contentShape(Rectangle())
+      }
+      .padding(.vertical, 3)
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(showsLeft == isLeft ? [.isSelected] : [])
@@ -388,9 +536,9 @@ private struct TodayFuelCard: View {
     .accessibilityLabel(Text(figure.spoken))
   }
 
-  private func ringFigure(_ figure: Figure) -> some View {
+  private func ringFigure(_ figure: Figure, compact: Bool = false) -> some View {
     VStack(spacing: 0) {
-      Text(verbatim: figure.value).heliosFont(.hero)
+      Text(verbatim: figure.value).heliosFont(compact ? .section : .hero)
         .fixedSize(horizontal: false, vertical: true)
       Text(figure.caption)
         .heliosFont(.caption)
@@ -444,6 +592,7 @@ struct MacroRings<Center: View>: View {
   let rings: [(progress: Double, color: Color)]
   var lineWidth = 11.0
   var gap = 3.0
+  var centerInset: Double?
   @ViewBuilder let center: () -> Center
   @Environment(\.heliosTheme) private var theme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -465,7 +614,7 @@ struct MacroRings<Center: View>: View {
             reduceMotion ? nil : .easeOut(duration: HeliosTokens.motion.base), value: progress)
       }
       center()
-        .padding(Double(rings.count) * (lineWidth + gap))
+        .padding(centerInset ?? Double(rings.count) * (lineWidth + gap))
     }
   }
 }
@@ -480,14 +629,13 @@ private struct TodayTrainCard: View {
     let active = workouts.first(where: \.isActive)
     let last = workouts.first { !$0.isActive }
     VStack(alignment: .leading, spacing: HeliosTokens.space(3)) {
-      SectionHeader(active == nil ? "Training" : "Continue workout")
       HStack(spacing: HeliosTokens.space(3)) {
         Image(systemName: "dumbbell")
-          .foregroundStyle(theme.palette.accent.base.color)
+          .foregroundStyle(theme.palette.data.training.color)
           .frame(width: 40, height: 40)
           .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-              .fill(theme.palette.accent.subtle.color)
+              .fill(theme.palette.data.training.color.opacity(0.14))
           )
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
@@ -529,7 +677,7 @@ private struct TodayTrainCard: View {
       .buttonStyle(.heliosPrimary)
       .accessibilityIdentifier("todayStartWorkout")
     }
-    .v2Surface()
+    .v2Surface(level: .overlay)
   }
 
   private func detail(active: TrainingWorkout?, last: TrainingWorkout?) -> String {
@@ -562,8 +710,10 @@ private struct TodayTrainCard: View {
     let sets = first.sortedSets.filter { !$0.isWarmup && $0.completedAt != nil }
     guard let top = sets.max(by: { $0.weightKilograms < $1.weightKilograms }) else { return nil }
     let weight = top.enteredWeight.formatted(.number.precision(.fractionLength(0...1)))
-    return
-      "\(name): \(sets.count) sets · top \(weight) \(top.enteredWeightUnitRawValue) × \(top.repetitions)"
+    return String(
+      localized:
+        "\(name) first: \(sets.count) sets last time, top set \(weight) \(top.enteredWeightUnitRawValue) × \(top.repetitions)."
+    )
   }
 }
 
@@ -607,7 +757,7 @@ private struct TodayWeightTile: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .v2Surface()
+    .v2Surface(level: .overlay)
     .frame(minWidth: 0, idealWidth: idealWidth, maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("todayWeightTile")
@@ -691,7 +841,7 @@ private struct TodayDoseTile: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .v2Surface()
+      .v2Surface(level: .overlay)
       .frame(minWidth: 0, idealWidth: idealWidth, maxWidth: .infinity, alignment: .leading)
       .accessibilityIdentifier("todayNextDose")
       // Opening the store publishes a change, so it happens after the first render.

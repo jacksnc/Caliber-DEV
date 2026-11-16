@@ -21,9 +21,10 @@ final class DiaryMealHeaderUITests: XCTestCase {
 
   @MainActor private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
     let list = app.collectionViews.firstMatch
+    let scroller = list.exists ? list : app.scrollViews.firstMatch
     for _ in 0..<18 {
       let tabBar = app.otherElements["caliberTabBar"]
-      let top = list.frame.minY + 12
+      let top = scroller.frame.minY + 12
       let bottom = tabBar.exists ? tabBar.frame.minY - 8 : app.windows.firstMatch.frame.maxY - 24
       let visible =
         element.exists && element.isHittable
@@ -36,9 +37,9 @@ final class DiaryMealHeaderUITests: XCTestCase {
       let middle = top + max(24, bottom - top) / 2
       let delta = (moveContentDown ? 1.0 : -1.0) * min(130, max(30, (bottom - top) / 3))
       let origin = app.coordinate(withNormalizedOffset: .zero)
-      origin.withOffset(CGVector(dx: list.frame.minX + 8, dy: middle)).press(
+      origin.withOffset(CGVector(dx: scroller.frame.minX + 8, dy: middle)).press(
         forDuration: 0.05,
-        thenDragTo: origin.withOffset(CGVector(dx: list.frame.minX + 8, dy: middle + delta)),
+        thenDragTo: origin.withOffset(CGVector(dx: scroller.frame.minX + 8, dy: middle + delta)),
         withVelocity: .default, thenHoldForDuration: 0.1)
     }
     XCTAssertTrue(element.waitForExistence(timeout: 5))
@@ -46,14 +47,15 @@ final class DiaryMealHeaderUITests: XCTestCase {
   }
 
   @MainActor private func assertHeader(
-    _ meal: String, foodCount: String, calories: String, in app: XCUIApplication
+    _ meal: String, calories: String, in app: XCUIApplication
   ) {
     let header = app.descendants(matching: .any)["diaryMealHeader-\(meal.lowercased())"].firstMatch
     reveal(header, in: app)
     XCTAssertTrue(header.label.localizedCaseInsensitiveContains(meal))
-    XCTAssertTrue(header.label.contains(foodCount), "Unexpected summary: \(header.label)")
-    XCTAssertTrue(header.label.contains("\(calories) cal"), "Unexpected summary: \(header.label)")
+    XCTAssertTrue(header.label.contains("\(calories) kcal"), "Unexpected summary: \(header.label)")
 
+    let copy = app.buttons["diaryCopy-\(meal.lowercased())"]
+    XCTAssertLessThan(header.frame.minX, copy.frame.minX)
     for action in ["copy", "add"] {
       let button = app.buttons["diary\(action.capitalized)-\(meal.lowercased())"]
       reveal(button, in: app)
@@ -63,21 +65,21 @@ final class DiaryMealHeaderUITests: XCTestCase {
     }
   }
 
-  @MainActor func testCenteredMealHeadingsShowRecordedCountsAndKeepActions() {
+  @MainActor func testLeadingMealHeadingsShowRecordedCaloriesAndKeepActions() {
     let app = launch(theme: "graphite")
-    assertHeader("Breakfast", foodCount: "1 food", calories: "420", in: app)
+    assertHeader("Breakfast", calories: "420", in: app)
     let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    screenshot.name = "Graphite centered Breakfast header"
+    screenshot.name = "Graphite leading Breakfast header"
     screenshot.lifetime = .keepAlways
     add(screenshot)
-    assertHeader("Lunch", foodCount: "1 food", calories: "650", in: app)
-    assertHeader("Dinner", foodCount: "0 foods", calories: "0", in: app)
-    assertHeader("Snack", foodCount: "1 food", calories: "392", in: app)
+    assertHeader("Lunch", calories: "650", in: app)
+    assertHeader("Dinner", calories: "0", in: app)
+    assertHeader("Snack", calories: "392", in: app)
   }
 
   @MainActor func testMealHeadingAndLabeledActionsReflowAtAccessibilityTextSize() {
     let app = launch(theme: "frost", largeText: true)
-    assertHeader("Breakfast", foodCount: "1 food", calories: "420", in: app)
+    assertHeader("Breakfast", calories: "420", in: app)
     let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     screenshot.name = "Frost diary meal heading at accessibility text size"
     screenshot.lifetime = .keepAlways
@@ -88,7 +90,10 @@ final class DiaryMealHeaderUITests: XCTestCase {
     let app = launch(theme: "graphite")
     let calories = app.staticTexts["diaryCalories"]
     XCTAssertEqual(calories.label, "1462 calories")
-    calories.swipeLeft()
+    app.buttons["diaryNutritionDetails"].tap()
+    let detailCalories = app.staticTexts["diaryMetricValue-calories"]
+    reveal(detailCalories, in: app)
+    detailCalories.swipeLeft()
     XCTAssertTrue(app.staticTexts["diaryMetricValue-protein"].waitForExistence(timeout: 5))
 
     let protein = app.buttons["diaryMetric-protein"]

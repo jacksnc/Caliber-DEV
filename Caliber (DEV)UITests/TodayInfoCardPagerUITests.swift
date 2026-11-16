@@ -27,7 +27,7 @@ final class TodayInfoCardPagerUITests: XCTestCase {
     for _ in 0..<8 {
       let navigation = app.navigationBars.firstMatch
       let top = navigation.exists ? navigation.frame.maxY + 16 : 85
-      let bottom = app.otherElements["caliberTabBar"].frame.minY - 16
+      let bottom = app.windows.firstMatch.frame.maxY - 30
       let mid = panel.frame.midY
       if panel.isHittable, mid > top, mid < bottom { return }
       let start = origin.withOffset(CGVector(dx: 12, dy: (top + bottom) / 2))
@@ -63,8 +63,19 @@ final class TodayInfoCardPagerUITests: XCTestCase {
 
   @MainActor func testFuelCardPagesByButtonNameAndSwipeWithoutAutoplay() {
     let app = launch()
+    let overview = app.buttons["todayFuelOverview"]
+    XCTAssertTrue(overview.waitForExistence(timeout: 5))
+    XCTAssertTrue(overview.label.contains("888"))
+    XCTAssertTrue(
+      app.buttons["todayFuelOverview-protein"].value as? String == "142 g eaten, 180 g goal")
+    let attachment = XCTAttachment(screenshot: app.screenshot())
+    attachment.name = "Frost Today compact Fuel overview"
+    attachment.lifetime = .keepAlways
+    add(attachment)
+    overview.tap()
     let panel = panel(app)
     XCTAssertTrue(panel.waitForExistence(timeout: 10))
+    revealPanelForSwipe(app)
     // Calories left from the saved goal: 2,350 − 1,462 = 888 (Left is the default mode).
     assertPage("Calories", 1, shows: "888", app: app)
 
@@ -76,6 +87,7 @@ final class TodayInfoCardPagerUITests: XCTestCase {
     ] { assertTarget(control) }
     XCTAssertTrue(app.buttons["todayFuel-page-protein"].label.contains("142"))
 
+    for _ in 0..<7 where !next.isHittable { app.swipeUp() }
     next.tap()
     assertPage("Protein", 2, shows: "38", app: app)
     app.buttons["todayFuel-page-fat"].tap()
@@ -102,12 +114,14 @@ final class TodayInfoCardPagerUITests: XCTestCase {
     assertPage("Fat", 4, shows: "18", app: app)
 
     // The other Today actions are still there.
+    app.buttons["todayFuelDetailsDone"].tap()
     XCTAssertTrue(app.buttons["todayStartWorkout"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["openDemo"].exists)
   }
 
   @MainActor func testFuelCardTabsStackAndStayFullSizeAtAccessibilityText() {
     let app = launch(textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+    app.buttons["todayFuelDetails"].tap()
     XCTAssertTrue(panel(app).waitForExistence(timeout: 10))
     let tabs = ["calories", "protein", "carbs", "fat"].map { app.buttons["todayFuel-page-\($0)"] }
     for tab in tabs { assertTarget(tab) }
@@ -116,6 +130,7 @@ final class TodayInfoCardPagerUITests: XCTestCase {
       XCTAssertLessThanOrEqual(upper.frame.maxY, lower.frame.minY + 1)
     }
     assertTarget(app.buttons["todayFuel-next"])
+    for _ in 0..<14 where !tabs[1].isHittable { app.swipeUp() }
     tabs[1].tap()
     assertPage("Protein", 2, shows: "38", app: app)
   }

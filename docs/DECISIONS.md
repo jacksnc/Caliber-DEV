@@ -1,5 +1,13 @@
 # Decisions — Phase 0, 2026-10-07
 
+## Screenshot layout on the Macro Mix branch — 2026-11-16
+
+Treat the four owner-supplied images as the visual reference. Preserve the
+local branch's existing flows and calculations. Keep the Macro Mix and balance
+pages available from compact nutrition cards instead of adding their height to
+the default screens. Do not replace the app with Claude's divergent branch or
+adopt the later custom week strip as part of this layout pass.
+
 ## Macro Mix Score and conditional projection
 
 Use the differences between logged and saved goal energy shares for the score.

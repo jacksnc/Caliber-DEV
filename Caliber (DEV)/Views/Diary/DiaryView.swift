@@ -26,6 +26,8 @@ struct DiaryView: View {
 
   @State private var selectedDate: Date = .now
   @State private var referenceDate: Date = .now
+  @State private var showsNutritionDetails = false
+  @State private var addFoodAfterDetails = false
   @State private var selectedMetric: DiarySummaryMetric = .calories
   @State private var expandedMealMacros: Set<MealType> = []
   @State private var mealTypePresentingSheet: MealType?
@@ -57,11 +59,7 @@ struct DiaryView: View {
 
   var body: some View {
     NavigationStack(path: $navigationPath) {
-      ScrollViewReader { scroll in
-        diaryList {
-          scroll.scrollTo("diary-nutrition-detail", anchor: .top)
-        }
-      }
+      diaryList
     }
     .onChange(of: widgetRequest, initial: true) { _, _ in applyWidgetRequest() }
     .onChange(of: canHandleWidgetRequest) { _, ready in
@@ -82,61 +80,24 @@ struct DiaryView: View {
     }
   }
 
-  private func diaryList(revealDetail: @escaping () -> Void) -> some View {
+  private var diaryList: some View {
     List {
       Group {
         Section {
           dateControls
-          ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-              libraryLink
-              copyDayButton
-            }
-            VStack(spacing: 8) {
-              libraryLink
-              copyDayButton
-            }
-          }
-          .listRowSeparator(.hidden)
+          copyDayButton
         } header: {
-          CaliberHeader("Diary", identifier: "Fuel", overline: Text("Fuel"))
-            .caliberSectionHeader()
-        }
-        Section {
-          MacroMixCard(
-            totals: dailyTotals, profile: profiles.first, hasEntries: !selectedDayEntries.isEmpty,
-            isToday: calendar.isDate(selectedDate, inSameDayAs: referenceDate)
-          ) { nutrient in
-            switch nutrient {
-            case .protein: selectedMetric = .protein
-            case .carbs: selectedMetric = .carbs
-            case .fat: selectedMetric = .fat
-            }
-            revealDetail()
+          CaliberHeader(
+            "Fuel", identifier: "Fuel", overline: Text("Diary"), referenceLayout: true,
+            leadingSymbol: "books.vertical", leadingLabel: "Food Library",
+            leadingIdentifier: "openFoodLibrary"
+          ) {
+            navigationPath.append(CaliberFuelDestination.library)
           }
-          .padding(.vertical, 8)
+          .caliberSectionHeader()
         }
         Section {
-          Button {
-            // The existing Quick Log food route also starts in Snacks. The
-            // review displays the selected destination before anything saves.
-            mealTypePresentingSheet = .snack
-          } label: {
-            Label("Add food", systemImage: "plus")
-              .frame(maxWidth: .infinity, minHeight: 48)
-          }
-          .buttonStyle(.heliosPrimary)
-          .accessibilityIdentifier("diaryAddFood")
-        }
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-
-        Section {
-          MacroTotalsSummaryView(
-            totals: dailyTotals, profile: profiles.first, date: selectedDate, energy: energy,
-            selectedMetric: $selectedMetric
-          )
-          .id("diary-nutrition-detail")
+          daySummary
         }
         ForEach(MealType.allCases) { meal in mealSection(meal) }
       }
@@ -144,12 +105,15 @@ struct DiaryView: View {
     }
     .listStyle(.insetGrouped)
     .contentMargins(.top, 0, for: .scrollContent)
-    .listSectionSpacing(12)
+    .listSectionSpacing(HeliosTokens.space(6))
     .caliberScreen()
     .compactNavigationTitle("Fuel")
     .profileAvatar()
     .navigationDestination(for: CaliberFuelDestination.self) { destination in
       CaliberFuelDestinationView(destination: destination)
+    }
+    .sheet(isPresented: $showsNutritionDetails, onDismiss: finishNutritionDetails) {
+      nutritionDetails
     }
     .sheet(item: $mealTypePresentingSheet, onDismiss: applyWidgetRequest) { meal in
       NavigationStack { FoodSearchView(mealType: meal, date: selectedDate) }
@@ -186,80 +150,198 @@ struct DiaryView: View {
       widgetRequest = nil
       return
     }
-    guard !hasOpenEditor, navigationPath.count <= 1 else { return }
+    guard !hasOpenEditor, !showsNutritionDetails, navigationPath.count <= 1 else { return }
     navigationPath = NavigationPath()
     selectedDate = .now
     widgetRequest = nil
     if request.destination == .addFood { mealTypePresentingSheet = .snack }
   }
 
-  private var libraryLink: some View {
-    NavigationLink(value: CaliberFuelDestination.library) {
-      HStack(spacing: 8) {
-        Image(systemName: "books.vertical")
-          // helios-lint: allow(fixed-system-font) reason Keep the symbol compact while its label scales.
-          .font(.system(size: 20, weight: .medium))
-          .frame(width: 28, height: 28)
-          .accessibilityHidden(true)
-        Text("Food Library")
-          .fixedSize(horizontal: false, vertical: true)
-          .multilineTextAlignment(.leading)
-      }
-      .frame(maxWidth: .infinity, minHeight: 48)
+  private func finishNutritionDetails() {
+    if addFoodAfterDetails {
+      addFoodAfterDetails = false
+      mealTypePresentingSheet = .snack
     }
-    .buttonStyle(.heliosSecondary)
-    .accessibilityLabel("Food Library")
-    .accessibilityIdentifier("openFoodLibrary")
+    applyWidgetRequest()
   }
 
   private var copyDayButton: some View {
     Button {
       copyRequest = DiaryCopyRequest(date: selectedDate, meal: nil)
     } label: {
-      HStack(spacing: 8) {
-        Image(systemName: "doc.on.doc")
-          // helios-lint: allow(fixed-system-font) reason Keep the symbol compact while its label scales.
-          .font(.system(size: 20, weight: .medium))
-          .frame(width: 28, height: 28)
-          .accessibilityHidden(true)
-        Text("Copy a Day")
-          .fixedSize(horizontal: false, vertical: true)
-          .multilineTextAlignment(.leading)
-      }
-      .frame(maxWidth: .infinity, minHeight: 48)
+      Label("Copy a Day", systemImage: "doc.on.doc")
+        .heliosFont(.callout)
+        .foregroundStyle(theme.palette.text.primary.color)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .contentShape(Rectangle())
     }
-    .buttonStyle(.heliosSecondary)
-    .accessibilityLabel("Copy a Day")
+    .buttonStyle(.plain)
     .accessibilityIdentifier("diaryCopyDay")
   }
 
-  private var datePicker: some View {
+  private var dateControls: some View {
     DatePicker("Diary date", selection: $selectedDate, displayedComponents: .date)
-      // Use the same time zone as diary filtering so a picked calendar day
-      // cannot become the previous day when the Date is interpreted.
+      .datePickerStyle(.compact)
+      // Keep the date picker and diary filtering in the same local calendar day.
       .environment(\.timeZone, calendar.timeZone)
-      .labelsHidden()
       .frame(minHeight: 48)
       .accessibilityIdentifier("diaryDate")
   }
 
-  private var dateControls: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack {
-        dayButton(offset: -1)
-        datePicker.frame(maxWidth: .infinity)
-        dayButton(offset: 1)
+  private func showNutrition(_ metric: DiarySummaryMetric) {
+    selectedMetric = metric
+    showsNutritionDetails = true
+  }
+
+  private var daySummary: some View {
+    let totals = dailyTotals
+    let macros: [DiarySummaryMetric] = [.protein, .carbs, .fat]
+    return VStack(alignment: .leading, spacing: HeliosTokens.space(2)) {
+      HStack(spacing: 12) {
+        Button {
+          showNutrition(.calories)
+        } label: {
+          MacroRings(
+            rings: macros.map { metric in
+              let progress =
+                DiaryNutritionMetric(
+                  value: metric.value(in: totals), goal: metric.goal(in: profiles.first)
+                ).progress ?? 0
+              return (progress, metric.color(in: theme))
+            }, lineWidth: 4, gap: 2
+          ) {
+            Image(systemName: "ellipsis").font(.caption2)
+              .foregroundStyle(theme.palette.text.secondary.color)
+          }
+          .frame(width: 52, height: 52)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Nutrition details")
+        .accessibilityHint("Opens Macro Mix Score and swipeable nutrition details")
+        .accessibilityIdentifier("diaryNutritionDetails")
+
+        Text(energy.sentence(totals.calories))
+          .heliosFont(.section)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityLabel(energy.spoken(totals.calories))
+          .accessibilityIdentifier("diaryCalories")
       }
-      VStack(spacing: 8) {
-        datePicker
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(macros) { metric in macroButton(metric, totals: totals) }
+        }
+      } else {
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .top, spacing: HeliosTokens.space(2)) {
+            ForEach(macros) { metric in macroButton(metric, totals: totals, inline: true) }
+          }
+          VStack(alignment: .leading, spacing: 0) {
+            ForEach(macros) { metric in macroButton(metric, totals: totals) }
+          }
+        }
+      }
+    }
+    .padding(.vertical, HeliosTokens.space(3))
+  }
+
+  private func macroButton(
+    _ metric: DiarySummaryMetric, totals: MacroTotals, inline: Bool = false
+  ) -> some View {
+    let value = NutritionInput.format(metric.value(in: totals), locale: locale)
+    return Button {
+      showNutrition(metric)
+    } label: {
+      VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 5) {
+          Circle().fill(metric.color(in: theme)).frame(width: 8, height: 8)
+            .accessibilityHidden(true)
+          Text(metric.title)
+            .heliosFont(.caption)
+            .foregroundStyle(theme.palette.text.secondary.color)
+        }
+        Text("\(value) g").heliosFont(.bodyStrong)
+      }
+      .fixedSize(horizontal: inline, vertical: true)
+      .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("\(value) \(metric.accessibilityUnit(energy))")
+    .accessibilityHint("Opens nutrition details")
+    .accessibilityIdentifier("diaryOverview-\(metric.rawValue)")
+  }
+
+  private var nutritionDetails: some View {
+    NavigationStack {
+      ScrollViewReader { scroll in
+        ScrollView {
+          VStack(spacing: HeliosTokens.space(4)) {
+            detailDayControls
+            MacroMixCard(
+              totals: dailyTotals, profile: profiles.first, hasEntries: !selectedDayEntries.isEmpty,
+              isToday: calendar.isDate(selectedDate, inSameDayAs: referenceDate)
+            ) { nutrient in
+              switch nutrient {
+              case .protein: selectedMetric = .protein
+              case .carbs: selectedMetric = .carbs
+              case .fat: selectedMetric = .fat
+              }
+              scroll.scrollTo("diary-nutrition-pages", anchor: .top)
+            }
+            .glassCard()
+
+            Button {
+              addFoodAfterDetails = true
+              showsNutritionDetails = false
+            } label: {
+              Label("Add food", systemImage: "plus")
+                .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.heliosPrimary)
+            .accessibilityIdentifier("diaryAddFood")
+
+            MacroTotalsSummaryView(
+              totals: dailyTotals, profile: profiles.first, date: selectedDate, energy: energy,
+              selectedMetric: $selectedMetric
+            )
+            .glassCard()
+            .id("diary-nutrition-pages")
+          }
+          .padding(HeliosTokens.space(4))
+        }
+      }
+      .caliberScreen()
+      .navigationTitle("Nutrition details")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Done") { showsNutritionDetails = false }
+            .accessibilityIdentifier("diaryNutritionDetailsDone")
+        }
+      }
+    }
+    .profileAvatar()
+    .defersExternalWidgetNavigation()
+  }
+
+  @ViewBuilder private var detailDayControls: some View {
+    if typeSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: 4) {
+        dateControls
         HStack {
           dayButton(offset: -1)
           Spacer()
           dayButton(offset: 1)
         }
       }
+    } else {
+      HStack {
+        dayButton(offset: -1)
+        dateControls
+        dayButton(offset: 1)
+      }
     }
-    .listRowSeparator(.hidden)
   }
 
   /// Display only: stored values stay in kcal.
@@ -297,7 +379,9 @@ struct DiaryView: View {
         Text("No items yet")
           .foregroundStyle(theme.palette.text.secondary.color)
       } else {
-        mealMacros(meal, entries: entries)
+        if expandedMealMacros.contains(meal) {
+          mealMacros(entries: entries)
+        }
         ForEach(entries) { entry in
           Button {
             entryBeingEdited = entry
@@ -326,45 +410,30 @@ struct DiaryView: View {
         }
       }
     } header: {
-      ViewThatFits(in: .horizontal) {
-        HStack(alignment: .center, spacing: 8) {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: HeliosTokens.space(1)) {
+          mealHeading(meal, entries: entries)
+          HStack {
+            mealActionButton(meal, copy: true)
+            mealActionButton(meal, copy: false)
+          }
+        }
+        .textCase(nil)
+      } else {
+        HStack(spacing: HeliosTokens.space(2)) {
+          mealHeading(meal, entries: entries)
+            .frame(maxWidth: .infinity, alignment: .leading)
           mealActionButton(meal, copy: true)
-            .frame(width: 104)
-          mealHeading(meal, entries: entries)
-            .frame(maxWidth: .infinity)
           mealActionButton(meal, copy: false)
-            .frame(width: 104)
         }
-        VStack(spacing: 8) {
-          mealHeading(meal, entries: entries)
-            .frame(maxWidth: .infinity)
-          mealActions(meal)
-        }
+        .textCase(nil)
       }
-      .padding(.bottom, entries.isEmpty ? 0 : 8)
-      .overlay(alignment: .bottom) {
-        if !entries.isEmpty {
-          Rectangle()
-            .fill(theme.palette.border.hairline.color)
-            .frame(height: 1)
-            .padding(.horizontal, 8)
-            .accessibilityHidden(true)
-        }
-      }
-      .textCase(nil)
     }
   }
 
-  private func mealMacros(_ meal: MealType, entries: [DiaryEntry]) -> some View {
-    let expanded = expandedMealMacros.contains(meal)
+  private func mealMacros(entries: [DiaryEntry]) -> some View {
     let grams = MacroGrams(totals: MacroCalculator.totals(for: entries))
-    return DisclosureGroup(
-      isExpanded: Binding(
-        get: { expanded },
-        set: { newValue in
-          if newValue { expandedMealMacros.insert(meal) } else { expandedMealMacros.remove(meal) }
-        })
-    ) {
+    return VStack(alignment: .leading, spacing: 4) {
       ForEach(MacroNutrient.allCases, id: \.self) { nutrient in
         let value = grams[nutrient].formatted(
           .number.precision(.fractionLength(0...1)).locale(locale))
@@ -372,52 +441,44 @@ struct DiaryView: View {
           .heliosFont(.footnote)
           .foregroundStyle(theme.palette.text.secondary.color)
       }
-    } label: {
-      Text("Macros")
-        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-        .contentShape(Rectangle())
     }
-    .accessibilityIdentifier("diaryMealMacros-\(meal.rawValue)")
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Meal macro totals")
   }
 
-  private func mealHeading(_ meal: MealType, entries: [DiaryEntry]) -> some View {
-    VStack(alignment: .center, spacing: 4) {
-      Text(meal.displayName).heliosFont(.section)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityAddTraits(.isHeader)
-
-      let foodCount = entries.count == 1 ? "1 food" : "\(entries.count) foods"
-      let calories = energy.sentence(MacroCalculator.totals(for: entries).calories)
-      Text("\(foodCount) · \(calories)")
+  @ViewBuilder private func mealHeading(_ meal: MealType, entries: [DiaryEntry]) -> some View {
+    let totals = MacroCalculator.totals(for: entries)
+    let expanded = expandedMealMacros.contains(meal)
+    let heading = VStack(alignment: .leading, spacing: 1) {
+      Text(meal.displayName).heliosFont(.bodyStrong)
+      Text(energy.short(totals.calories))
         .heliosFont(.caption)
         .foregroundStyle(theme.palette.text.secondary.color)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
     }
     .foregroundStyle(theme.palette.text.primary.color)
-    .accessibilityElement(children: .combine)
-    .accessibilityIdentifier("diaryMealHeader-\(meal.rawValue)")
-  }
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(minHeight: 48, alignment: .leading)
+    .accessibilityAddTraits(.isHeader)
 
-  private func mealActions(_ meal: MealType) -> some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 8) {
-        mealActionButton(meal, copy: true)
-        Spacer(minLength: 8)
-        mealActionButton(meal, copy: false)
+    if entries.isEmpty {
+      heading
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("diaryMealHeader-\(meal.rawValue)")
+    } else {
+      Button {
+        if expanded { expandedMealMacros.remove(meal) } else { expandedMealMacros.insert(meal) }
+      } label: {
+        heading.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
       }
-      VStack(spacing: 8) {
-        mealActionButton(meal, copy: true, wide: true)
-        mealActionButton(meal, copy: false, wide: true)
-      }
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityValue(expanded ? "Macros expanded" : "Macros collapsed")
+      .accessibilityHint(expanded ? "Hides meal macros" : "Shows meal macros")
+      .accessibilityIdentifier("diaryMealHeader-\(meal.rawValue)")
     }
   }
 
-  private func mealActionButton(_ meal: MealType, copy: Bool, wide: Bool = false) -> some View {
-    let palette = theme.palette
-    let shape = RoundedRectangle(cornerRadius: copy ? 12 : 24, style: .continuous)
-
+  private func mealActionButton(_ meal: MealType, copy: Bool) -> some View {
     return Button {
       if copy {
         copyRequest = DiaryCopyRequest(date: selectedDate, meal: meal)
@@ -425,23 +486,11 @@ struct DiaryView: View {
         mealTypePresentingSheet = meal
       }
     } label: {
-      Label(copy ? "Copy" : "Add food", systemImage: copy ? "doc.on.doc" : "plus")
-        .labelStyle(.titleAndIcon)
-        .heliosFont(.bodyStrong)
-        .foregroundStyle(copy ? palette.text.primary.color : palette.text.onAccent.color)
-        .padding(.horizontal, 12)
-        .frame(minWidth: 48, maxWidth: wide ? .infinity : nil, minHeight: 48)
-        .background {
-          shape.fill(copy ? palette.glass.raised.color : palette.accent.base.color)
-        }
-        .overlay {
-          if copy || palette.isHighContrast {
-            shape.strokeBorder(
-              copy ? palette.border.hairline.color : palette.border.strong.color,
-              lineWidth: palette.isHighContrast ? 1.5 : 1)
-          }
-        }
-        .contentShape(shape)
+      Image(systemName: copy ? "doc.on.doc" : "plus.circle")
+        .heliosFont(.body)
+        .foregroundStyle(theme.palette.text.primary.color)
+        .frame(width: 48, height: 48)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(copy ? "Copy \(meal.displayName)" : "Add to \(meal.displayName)")
@@ -736,9 +785,7 @@ private struct MacroTotalsSummaryView: View {
             "\(display($0)) \(selectedMetric.accessibilityUnit(energy))"
           } ?? "\(selectedMetric.accessibilityName) unavailable"
         )
-        .accessibilityIdentifier(
-          selectedMetric == .calories
-            ? "diaryCalories" : "diaryMetricValue-\(selectedMetric.rawValue)")
+        .accessibilityIdentifier("diaryMetricValue-\(selectedMetric.rawValue)")
       if let goal = selectedNutrition.goal {
         Text(
           "of \(display(goal)) \(selectedMetric.visibleUnit(energy))"

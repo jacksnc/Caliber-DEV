@@ -64,23 +64,10 @@ struct ProgressDashboardView: View {
           } header: {
             CaliberHeader(
               "Progress", identifier: "Progress", action: addToday,
-              actionLabel: "Add Check-In", actionIdentifier: "addProgressEntry"
+              actionLabel: "Add Check-In", actionIdentifier: "addProgressEntry",
+              referenceLayout: true
             )
             .caliberSectionHeader()
-          }
-
-          // Food cards are always the last seven days, whatever weight range is selected.
-          Section {
-            CaloriesWeekCard(entries: diary, goal: profiles.first?.dailyCalorieGoal)
-              .progressCardRow()
-          } header: {
-            ProgressSectionHeader(
-              "Nutrition", detail: "Last 7 days · not affected by the range above",
-              identifier: "progressNutritionHeader")
-          }
-          Section {
-            MacroSplitCard(entries: diary)
-              .progressCardRow()
           }
 
           Section {
@@ -140,6 +127,20 @@ struct ProgressDashboardView: View {
           } header: {
             ProgressSectionHeader(
               "Timeline", detail: timelineDetail, identifier: "progressTimelineHeader")
+          }
+
+          // Food cards are always the last seven days, whatever weight range is selected.
+          Section {
+            CaloriesWeekCard(entries: diary, goal: profiles.first?.dailyCalorieGoal)
+              .progressCardRow()
+          } header: {
+            ProgressSectionHeader(
+              "Nutrition", detail: "Last 7 days · not affected by the range above",
+              identifier: "progressNutritionHeader")
+          }
+          Section {
+            MacroSplitCard(entries: diary)
+              .progressCardRow()
           }
         }
       }

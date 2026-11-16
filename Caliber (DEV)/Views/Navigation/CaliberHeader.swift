@@ -2,12 +2,17 @@ import CaliberCore
 import HeliosDesign
 import SwiftUI
 
-/// The look book places the avatar beside the title, inside the content header.
-/// It must not reserve a second, empty navigation bar above that header.
+/// The title and its controls are drawn inside the content instead of using an empty bar.
 struct CaliberHeader: View {
   let title: LocalizedStringKey
   var overline: Text?
   var identifier: String
+  var referenceLayout: Bool
+  var actionAtLeadingEdge: Bool
+  var leadingSymbol: String?
+  var leadingLabel: LocalizedStringKey
+  var leadingIdentifier: String
+  var leadingAction: (() -> Void)?
   var showsProfile: Bool
   var action: (() -> Void)?
   var actionLabel: LocalizedStringKey
@@ -19,8 +24,17 @@ struct CaliberHeader: View {
   init(
     _ title: LocalizedStringKey, identifier: String, overline: Text? = nil,
     showsProfile: Bool = true, action: (() -> Void)? = nil,
-    actionLabel: LocalizedStringKey = "Add", actionIdentifier: String = ""
+    actionLabel: LocalizedStringKey = "Add", actionIdentifier: String = "",
+    referenceLayout: Bool = false, actionAtLeadingEdge: Bool = false,
+    leadingSymbol: String? = nil, leadingLabel: LocalizedStringKey = "",
+    leadingIdentifier: String = "", leadingAction: (() -> Void)? = nil
   ) {
+    self.referenceLayout = referenceLayout
+    self.actionAtLeadingEdge = actionAtLeadingEdge
+    self.leadingSymbol = leadingSymbol
+    self.leadingLabel = leadingLabel
+    self.leadingIdentifier = leadingIdentifier
+    self.leadingAction = leadingAction
     self.title = title
     self.identifier = identifier
     self.overline = overline
@@ -31,58 +45,92 @@ struct CaliberHeader: View {
   }
 
   var body: some View {
-    HStack(alignment: .bottom, spacing: HeliosTokens.space(2)) {
-      VStack(alignment: .leading, spacing: 2) {
-        if let overline {
-          overline.heliosFont(.footnote)
-            .foregroundStyle(theme.palette.text.secondary.color)
+    Group {
+      if referenceLayout {
+        VStack(alignment: .leading, spacing: referenceSpacing) {
+          HStack(spacing: HeliosTokens.space(2)) {
+            if let leadingSymbol, let leadingAction {
+              control(
+                leadingSymbol, label: leadingLabel, identifier: leadingIdentifier,
+                action: leadingAction)
+            }
+            if actionAtLeadingEdge { addButton }
+            Spacer(minLength: 0)
+            profileButton
+            if !actionAtLeadingEdge { addButton }
+          }
+          titleBlock
         }
-        if identifier == "Today", season == .christmas {
-          Label("Christmas", systemImage: "snowflake")
-            .heliosFont(.caption)
-            .foregroundStyle(theme.palette.text.secondary.color)
-            .accessibilityIdentifier("christmasAppearanceBadge")
+      } else {
+        HStack(alignment: .bottom, spacing: HeliosTokens.space(2)) {
+          titleBlock
+          addButton
+          profileButton
         }
-        Text(title)
-          .font(.system(.title, design: .rounded, weight: .medium))
-          .foregroundStyle(theme.palette.text.primary.color)
-          .fixedSize(horizontal: false, vertical: true)
-          .accessibilityAddTraits(.isHeader)
-          .accessibilityIdentifier("screenTitle-" + identifier)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      if let action {
-        Button(action: action) {
-          Image(systemName: "plus")
-            .resizable()
-            .scaledToFit()
-            .frame(width: 18, height: 18)
-            .frame(width: 44, height: 44)
-            .foregroundStyle(theme.palette.accent.base.color)
-            .background { GlassBackground(level: .raised, cornerRadius: 22) }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(actionLabel))
-        .accessibilityIdentifier(actionIdentifier)
-      }
-      if showsProfile, let openProfile {
-        Button(action: openProfile) {
-          Image(systemName: "person")
-            .resizable()
-            .scaledToFit()
-            .fontWeight(.medium)
-            .frame(width: 20, height: 20)
-            .foregroundStyle(theme.palette.text.primary.color)
-            .frame(width: 44, height: 44)
-            .background { GlassBackground(level: .raised, cornerRadius: 22) }
-            .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Profile and Settings")
-        .accessibilityIdentifier("openProfile")
       }
     }
     .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+  }
+
+  private var referenceSpacing: Double {
+    if identifier == "Today" { return HeliosTokens.space(5) }
+    return HeliosTokens.space(overline == nil ? 3 : 2)
+  }
+
+  private var titleBlock: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      if let overline {
+        overline.heliosFont(.footnote)
+          .foregroundStyle(theme.palette.text.secondary.color)
+      }
+      if identifier == "Today", season == .christmas {
+        Label("Christmas", systemImage: "snowflake")
+          .heliosFont(.caption)
+          .foregroundStyle(theme.palette.text.secondary.color)
+          .accessibilityIdentifier("christmasAppearanceBadge")
+      }
+      Text(title)
+        .font(.system(.title, design: .rounded, weight: .medium))
+        .foregroundStyle(theme.palette.text.primary.color)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("screenTitle-" + identifier)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  @ViewBuilder private var addButton: some View {
+    if let action {
+      control("plus", label: actionLabel, identifier: actionIdentifier, action: action)
+    }
+  }
+
+  @ViewBuilder private var profileButton: some View {
+    if showsProfile, let openProfile {
+      control(
+        "person", label: "Profile and Settings", identifier: "openProfile", action: openProfile)
+    }
+  }
+
+  private func control(
+    _ symbol: String, label: LocalizedStringKey, identifier: String, action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      Image(systemName: symbol)
+        .resizable()
+        .scaledToFit()
+        .fontWeight(.medium)
+        .frame(width: symbol == "plus" ? 18 : 20, height: symbol == "plus" ? 18 : 20)
+        .foregroundStyle(
+          symbol == "person" ? theme.palette.text.primary.color : theme.palette.accent.base.color
+        )
+        .frame(width: 44, height: 44)
+        .background { GlassBackground(level: .raised, cornerRadius: 22) }
+        .contentShape(Circle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text(label))
+    .accessibilityIdentifier(identifier)
   }
 }
 

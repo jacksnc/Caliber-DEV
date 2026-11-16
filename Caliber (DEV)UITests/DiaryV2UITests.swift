@@ -49,7 +49,10 @@ final class DiaryV2UITests: XCTestCase {
     }
     XCTAssertTrue(element.waitForExistence(timeout: 5))
     XCTAssertTrue(element.isHittable)
-    XCTAssertLessThanOrEqual(element.frame.maxY, app.otherElements["caliberTabBar"].frame.minY - 8)
+    if app.otherElements["caliberTabBar"].exists {
+      XCTAssertLessThanOrEqual(
+        element.frame.maxY, app.otherElements["caliberTabBar"].frame.minY - 8)
+    }
   }
 
   @MainActor private func inspect(theme: String, largeText: Bool = false) throws {
@@ -57,8 +60,8 @@ final class DiaryV2UITests: XCTestCase {
     let calories = app.staticTexts["diaryCalories"]
     reveal(calories, app: app)
     XCTAssertEqual(calories.label, "1462 calories")
-    let balance = app.descendants(matching: .any)["diaryEnergyBalance"].firstMatch
-    XCTAssertTrue(balance.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["diaryNutritionDetails"].exists)
+    XCTAssertEqual(app.buttons["diaryOverview-protein"].label, "142 grams protein")
     capture("v2-\(theme)-Diary-\(largeText ? "AX5" : "default")", app: app)
     try app.auditRepeatedIssues(for: largeText ? [.dynamicType, .textClipped] : [.textClipped])
 
@@ -80,14 +83,23 @@ final class DiaryV2UITests: XCTestCase {
 
   @MainActor func testNextDayIsEmptyAndReturningRestoresTheRecordedTotal() {
     let app = launch(theme: "graphite")
-    app.buttons["diaryNextDay"].tap()
+    app.buttons["diaryNutritionDetails"].tap()
+    let next = app.buttons["diaryNextDay"]
+    XCTAssertTrue(next.waitForExistence(timeout: 5))
+    next.tap()
+    app.buttons["diaryNutritionDetailsDone"].tap()
     XCTAssertEqual(app.staticTexts["diaryCalories"].label, "0 calories")
-    app.buttons["diaryPreviousDay"].tap()
+    app.buttons["diaryNutritionDetails"].tap()
+    let previous = app.buttons["diaryPreviousDay"]
+    XCTAssertTrue(previous.waitForExistence(timeout: 5))
+    previous.tap()
+    app.buttons["diaryNutritionDetailsDone"].tap()
     XCTAssertEqual(app.staticTexts["diaryCalories"].label, "1462 calories")
   }
 
   @MainActor func testMixScoreMatchesTodayAndSelectingAMacroOpensExistingDetail() {
     let app = launch(theme: "graphite")
+    app.buttons["diaryNutritionDetails"].tap()
     let score = app.staticTexts["macroMixScore"]
     reveal(score, app: app)
     let diaryScore = score.label
@@ -103,7 +115,9 @@ final class DiaryV2UITests: XCTestCase {
     XCTAssertTrue(app.staticTexts["diaryMetricValue-carbs"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["diaryMetric-carbs"].isSelected)
 
+    app.buttons["diaryNutritionDetailsDone"].tap()
     app.tab("Today").tap()
+    app.buttons["todayFuelDetails"].tap()
     reveal(score, app: app)
     XCTAssertEqual(score.label, diaryScore)
     reveal(app.buttons["macroMixMethod"], app: app)

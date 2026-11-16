@@ -38,11 +38,6 @@ struct RestaurantListView: View {
   var body: some View {
     List {
       Group {
-        Section {
-        } header: {
-          CaliberHeader("Restaurants", identifier: "Restaurants", overline: Text("Fuel"))
-            .caliberSectionHeader()
-        }
         // Look book: one glass search field above the list.
         HStack(spacing: HeliosTokens.space(2)) {
           Image(systemName: "magnifyingglass")
@@ -154,8 +149,9 @@ struct RestaurantListView: View {
     .caliberScreen()
     .contentMargins(.top, 0, for: .scrollContent)
     .listSectionSpacing(12)
-    .compactNavigationTitle("Restaurants", hidesBar: false)
-    .profileAvatar()
+    .navigationTitle("Restaurants")
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar(.visible, for: .navigationBar)
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button {

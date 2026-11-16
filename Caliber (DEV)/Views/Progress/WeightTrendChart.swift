@@ -98,13 +98,18 @@ struct WeightTrendChart: View {
     .accessibilityIdentifier("weightTrendMethod")
   }
 
+  // Match Today for the smoothed value; keep the precision of a single recorded weight.
+  private var trendPrecision: NumberFormatStyleConfiguration.Precision {
+    summary.trend.count > 1 ? .fractionLength(1) : .fractionLength(0...2)
+  }
+
   private var latest: some View {
     VStack(alignment: .leading, spacing: 2) {
       Text("Trend weight").heliosFont(.metricLabel)
         .foregroundStyle(theme.palette.text.secondary.color)
       if let latest = summary.latestTrendInPounds ?? summary.latestWeightInPounds {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-          Text(unit.fromPounds(latest), format: .number.precision(.fractionLength(0...2)))
+          Text(unit.fromPounds(latest), format: .number.precision(trendPrecision))
             .heliosFont(.hero)
             .fixedSize(horizontal: false, vertical: true)
           Text(unit.symbol).heliosFont(.footnote)
@@ -113,6 +118,12 @@ struct WeightTrendChart: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("latestProgressWeight")
       }
+      if let date = summary.readings.last?.date {
+        Text("Last weigh-in: \(date.formatted(date: .abbreviated, time: .omitted))")
+          .heliosFont(.caption)
+          .foregroundStyle(theme.palette.text.secondary.color)
+          .fixedSize(horizontal: false, vertical: true)
+      }
     }
   }
 
@@ -120,7 +131,7 @@ struct WeightTrendChart: View {
     if let change = summary.trendChangeInPounds ?? summary.changeInPounds {
       VStack(alignment: .trailing, spacing: 2) {
         Text(
-          "\(unit.fromPounds(change), format: .number.precision(.fractionLength(0...2)).sign(strategy: .always())) \(unit.symbol)"
+          "\(unit.fromPounds(change), format: .number.precision(trendPrecision).sign(strategy: .always())) \(unit.symbol)"
         )
         .heliosFont(.bodyStrong)
         .fixedSize(horizontal: false, vertical: true)
@@ -254,11 +265,12 @@ struct WeightTrendChart: View {
         }
       } else {
         // Automatic labels adapt as the history grows into months/years.
-        AxisMarks(values: .automatic(desiredCount: 4)) {
+        AxisMarks(values: .automatic(desiredCount: 3)) {
           AxisValueLabel()
         }
       }
     }
+    .chartXScale(range: .plotDimension(startPadding: 8, endPadding: 26))
     .frame(height: chartHeight)
     .accessibilityLabel("Weight history in \(unit.symbol)")
     .accessibilityHint("Each dot is a recorded weigh-in; the line is the smoothed trend.")

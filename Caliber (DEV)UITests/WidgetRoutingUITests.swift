@@ -55,7 +55,11 @@ final class WidgetRoutingUITests: XCTestCase {
   @MainActor func testWidgetFuelURLRestoresTodayRatherThanThePreviouslySelectedDay() {
     let app = launch()
     app.tab("Fuel").tap()
-    app.buttons["diaryNextDay"].tap()
+    app.buttons["diaryNutritionDetails"].tap()
+    let next = app.buttons["diaryNextDay"]
+    XCTAssertTrue(next.waitForExistence(timeout: 5))
+    next.tap()
+    app.buttons["diaryNutritionDetailsDone"].tap()
     XCTAssertEqual(app.staticTexts["diaryCalories"].label, "0 calories")
     app.tab("Train").tap()
     open("caliber://fuel")

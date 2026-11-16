@@ -46,7 +46,8 @@ struct TrainHomeView: View {
               startCard(last: history.first)
             }
           } header: {
-            CaliberHeader("Train", identifier: "Train").caliberSectionHeader()
+            CaliberHeader("Train", identifier: "Train", referenceLayout: true)
+              .caliberSectionHeader()
           }
 
           Section("Library") {
@@ -70,11 +71,11 @@ struct TrainHomeView: View {
                 } label: {
                   HStack(spacing: HeliosTokens.space(3)) {
                     Image(systemName: "dumbbell")
-                      .foregroundStyle(theme.palette.accent.base.color)
+                      .foregroundStyle(theme.palette.data.training.color)
                       .frame(width: 40, height: 40)
                       .background(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                          .fill(theme.palette.accent.subtle.color)
+                          .fill(theme.palette.data.training.color.opacity(0.14))
                       )
                       .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
@@ -126,11 +127,11 @@ struct TrainHomeView: View {
     VStack(alignment: .leading, spacing: HeliosTokens.space(3)) {
       HStack(spacing: HeliosTokens.space(3)) {
         Image(systemName: "dumbbell")
-          .foregroundStyle(theme.palette.accent.base.color)
+          .foregroundStyle(theme.palette.data.training.color)
           .frame(width: 40, height: 40)
           .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-              .fill(theme.palette.accent.subtle.color)
+              .fill(theme.palette.data.training.color.opacity(0.14))
           )
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {

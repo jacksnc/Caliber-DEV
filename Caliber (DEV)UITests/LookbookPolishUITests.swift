@@ -23,13 +23,13 @@ final class LookbookPolishUITests: XCTestCase {
     XCTAssertTrue(element.isHittable)
   }
 
-  @MainActor func testAvatarSharesTheHeadingAndProfileStillOpens() {
+  @MainActor func testAvatarSitsAboveTheHeadingAndProfileStillOpens() {
     let app = launch()
     let title = app.screenTitle("Today")
     let avatar = app.buttons["openProfile"]
     XCTAssertTrue(avatar.waitForExistence(timeout: 5))
-    // The old toolbar put the avatar a whole navigation row above the title.
-    XCTAssertLessThan(abs(avatar.frame.midY - title.frame.midY), 28)
+    XCTAssertLessThan(avatar.frame.maxY, title.frame.minY)
+    XCTAssertGreaterThan(avatar.frame.midX, app.frame.midX)
     app.openProfile()
     XCTAssertTrue(app.buttons["closeProfile"].waitForExistence(timeout: 5))
     app.closeProfile()
@@ -43,6 +43,7 @@ final class LookbookPolishUITests: XCTestCase {
       app.descendants(matching: .any)["latestProgressWeight"].waitForExistence(timeout: 5))
     let calories = app.descendants(matching: .any)["progressCalories"]
     let split = app.descendants(matching: .any)["progressMacroSplit"]
+    for _ in 0..<8 where !calories.exists { app.swipeUp() }
     XCTAssertTrue(calories.waitForExistence(timeout: 5))
     for _ in 0..<5 where !split.exists { app.swipeUp() }
     XCTAssertTrue(split.waitForExistence(timeout: 5))

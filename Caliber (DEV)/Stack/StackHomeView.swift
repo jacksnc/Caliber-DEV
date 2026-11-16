@@ -60,7 +60,8 @@ private struct StackDashboard: View {
         VStack(alignment: .leading, spacing: HeliosTokens.space(4)) {
           CaliberHeader(
             "Stack", identifier: "Stack", action: { isAdding = true },
-            actionLabel: "Add to Stack", actionIdentifier: "stackAddCompound")
+            actionLabel: "Add to Stack", actionIdentifier: "stackAddCompound",
+            referenceLayout: true, actionAtLeadingEdge: true)
           if compounds.isEmpty {
             emptyCard
           } else {
@@ -524,7 +525,20 @@ struct StackScopeNote: View {
 
 enum StackText {
   static func amount(_ compound: StackCompound) -> String {
-    "\(compound.amountText) \(compound.unit.symbol)"
+    let amount = compound.amountText
+    let symbol: String
+    if Decimal(string: amount, locale: Locale(identifier: "en_US_POSIX")) == 1 {
+      switch compound.unit {
+      case .capsules: symbol = String(localized: "capsule")
+      case .tablets: symbol = String(localized: "tablet")
+      case .clicks: symbol = String(localized: "pen click")
+      case .units: symbol = String(localized: "unit")
+      default: symbol = compound.unit.symbol
+      }
+    } else {
+      symbol = compound.unit.symbol
+    }
+    return "\(amount) \(symbol)"
   }
 
   static func number(_ value: Double) -> String {

@@ -50,10 +50,6 @@ final class VisualPass2UITests: XCTestCase {
     XCTAssertTrue(progress.waitForExistence(timeout: 20))
     progress.tap()
 
-    let nutrition = app.descendants(matching: .any)["progressNutritionHeader"]
-    reveal(nutrition, app: app)
-    XCTAssertTrue(nutrition.label.contains("Last 7 days"), nutrition.label)
-
     let timeline = app.descendants(matching: .any)["progressTimelineHeader"]
     reveal(timeline, app: app)
     XCTAssertTrue(timeline.label.contains("No check-ins yet"), timeline.label)
@@ -64,5 +60,9 @@ final class VisualPass2UITests: XCTestCase {
     XCTAssertTrue(app.buttons["progressSave"].waitForExistence(timeout: 5))
     app.buttons["Cancel"].tap()
     XCTAssertTrue(add.waitForExistence(timeout: 5))
+
+    let nutrition = app.descendants(matching: .any)["progressNutritionHeader"]
+    reveal(nutrition, app: app)
+    XCTAssertTrue(nutrition.label.contains("Last 7 days"), nutrition.label)
   }
 }

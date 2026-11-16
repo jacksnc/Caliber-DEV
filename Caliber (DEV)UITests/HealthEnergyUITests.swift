@@ -49,6 +49,10 @@ final class HealthEnergyUITests: XCTestCase {
     adjustment.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     app.navigationBars.buttons.element(boundBy: 0).tap()
     app.leaveProfile()
+    let overview = app.buttons["todayFuelOverview"]
+    XCTAssertTrue(overview.waitForExistence(timeout: 5))
+    XCTAssertTrue(overview.label.contains("1,038"))
+    overview.tap()
     let panel = app.descendants(matching: .any)["todayFuel-panel"].firstMatch
     XCTAssertTrue(panel.waitForExistence(timeout: 10))
     XCTAssertTrue(panel.label.contains("2,500"), panel.label)
@@ -68,7 +72,9 @@ final class HealthEnergyUITests: XCTestCase {
     screenshot.lifetime = .keepAlways
     add(screenshot)
     // The current diary uses the same adjustment; past days still show the saved base goal.
+    app.buttons["todayFuelDetailsDone"].tap()
     app.tab("Fuel").tap()
+    app.buttons["diaryNutritionDetails"].tap()
     let adjustedDiaryGoal = app.staticTexts["of 2500 calories"]
     XCTAssertTrue(adjustedDiaryGoal.waitForExistence(timeout: 10))
     let previousDay = app.buttons["diaryPreviousDay"]

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-16 — Screenshot layout match
+
+- Restore the compact four-ring Fuel overview on Today and the short Diary summary.
+- Move Macro Mix and paged nutrition into details from both summaries.
+- Align meal headings left and give copy and add distinct 48-point targets.
+- Use the reference toolbar placement and tighten Progress and Restaurants presentation.
+
 ## Macro Mix beta work
 
 - Add a shared Macro Mix Score and conditional projection to Today and Diary.
