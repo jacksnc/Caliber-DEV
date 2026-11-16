@@ -1,5 +1,12 @@
 # Migration contract v1
 
+## Macro Mix Score and widget goals
+
+The score and projection read existing logs and goals. No SwiftData migration
+is needed. The existing widget cache accepts an optional macro goals field,
+and older totals-only snapshots still decode. The separate app preference
+`widgets.shareMacroGoals.v1` defaults to off.
+
 ## 2026-11-01 — Diary kcal/kJ display preference
 
 No migration or stored-data change. The existing energy preference formats

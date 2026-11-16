@@ -1,5 +1,11 @@
 # Changelog
 
+## Macro Mix beta work
+
+- Add a shared Macro Mix Score and conditional projection to Today and Diary.
+- Put Add Food above Diary's detailed nutrition card and add expandable macro totals to populated meals.
+- Add optional gram balances to the medium Home Screen widget with separate consent to share goals.
+
 ## 2026-11-04 — Evidence-led visual finishing pass
 
 - Improve disabled Save legibility in the accessibility-size Add Food footer

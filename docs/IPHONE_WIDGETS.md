@@ -1,9 +1,9 @@
 # iPhone nutrition widgets
 
 Small and medium widgets open Fuel; medium also opens Add food. The extension
-reads one versioned JSON snapshot, never SwiftData or the app's database files.
-System light/dark selects Frost/Graphite. No goals, inferred balance or clinical
-information is exported in this version.
+reads one versioned JSON snapshot. System light/dark selects Frost/Graphite.
+The medium widget shows recorded macro grams by default. The separate goal
+sharing switch lets it show grams left or above the saved goal instead.
 
 The Fuel URL returns to today's diary when it is safe to navigate. An active
 food form, Profile, Quick Log or check-in draft holds the request until finished
@@ -17,12 +17,15 @@ sharing or background logging. See parallel/integrated-iphone/VERIFICATION.md.
 
 New App Group: `group.CAL.Caliber-DEV.widgets`, used only by this app and its own
 WidgetKit extension. Only `nutrition-widget-v1.json` is written. Its allowlist is
-four recorded daily totals (kcal/protein/carbs/fat), generated/expiry/day dates
-and timezone identifier. No identifiers, foods, notes, photos, weight, Stack,
-HealthKit, tokens, source records or database paths. No network code.
+four recorded daily totals (kcal/protein/carbs/fat), generated/expiry/day dates,
+timezone identifier, and optional positive macro goal grams. The snapshot
+excludes scores, projections, energy goals, identifiers, foods, notes, photos,
+weight, Stack, HealthKit, tokens, source records and database paths.
 
 The person must turn on Show Nutrition on Widgets in Settings. It is off by
-default. The setting explicitly explains Home Screen visibility. Hide Calories
+default. Show Macro Goals on Widgets is a second opt-in. Turning it off
+removes goals from the snapshot and requests a reload. Turning nutrition
+sharing off also resets the goal opt-in. Hide Calories
 and Weight and Demo mode suppress writes and remove the file. Test launches use
 a separate temporary cache rather than the App Group. Atomic file replacement,
 iOS complete file protection and backup exclusion protect the exported cache.

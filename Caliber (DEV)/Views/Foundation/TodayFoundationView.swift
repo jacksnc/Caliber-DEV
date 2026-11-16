@@ -15,36 +15,44 @@ struct TodayFoundationView: View {
   @Environment(\.heliosTheme) private var theme
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.calendar) private var calendar
   /// The narrowest a paired tile may be, card padding included; it grows with text size.
   @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 136
   /// The day shown. Refreshed at midnight and when the app returns, so an app left open
   /// overnight does not keep showing yesterday.
   @State private var day = Date.now
   private var today: [DiaryEntry] {
-    diary.filter { Calendar.current.isDate($0.date, inSameDayAs: day) }
+    diary.filter { calendar.isDate($0.date, inSameDayAs: day) }
   }
 
   var body: some View {
     NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: HeliosTokens.space(3)) {
-          CaliberHeader(
-            "Today", identifier: "Today",
-            overline: Text(day, format: .dateTime.weekday(.wide).month(.wide).day()))
-          TodayFuelCard(entries: today, profile: profiles.first)
-          TodayTrainCard(workouts: workouts)
-          tiles
-          demoCard
+      ScrollViewReader { scroll in
+        ScrollView {
+          VStack(alignment: .leading, spacing: HeliosTokens.space(3)) {
+            CaliberHeader(
+              "Today", identifier: "Today",
+              overline: Text(day, format: .dateTime.weekday(.wide).month(.wide).day()))
+            TodayFuelCard(entries: today, profile: profiles.first) {
+              scroll.scrollTo(TodayFuelCard.detailID, anchor: .top)
+            }
+            TodayTrainCard(workouts: workouts)
+            tiles
+            demoCard
+          }
+          .padding(.horizontal, HeliosTokens.space(4))
+          .padding(.top, HeliosTokens.space(1))
+          .padding(.bottom, HeliosTokens.space(4))
         }
-        .padding(.horizontal, HeliosTokens.space(4))
-        .padding(.top, HeliosTokens.space(1))
-        .padding(.bottom, HeliosTokens.space(4))
       }
       .caliberScreen()
       .compactNavigationTitle("Today")
       .profileAvatar()
     }
     .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+      day = .now
+    }
+    .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
       day = .now
     }
     .onChange(of: scenePhase) { _, phase in
@@ -120,10 +128,12 @@ private enum TodayFuelPage: String, CaliberInfoCardPage, CaseIterable {
 /// shows one centered ring with what is left (or eaten) and the eaten and goal figures, from
 /// the day's logged totals and saved goals only.
 private struct TodayFuelCard: View {
+  static let detailID = "today-fuel-detail"
   @EnvironmentObject private var healthEnergy: HealthEnergyModel
   @State private var goalTime = Date.now
   let entries: [DiaryEntry]
   let profile: UserProfile?
+  let revealDetail: () -> Void
   @EnvironmentObject private var runtime: FoundationRuntime
   @Environment(\.heliosTheme) private var theme
   @Environment(\.locale) private var locale
@@ -194,6 +204,18 @@ private struct TodayFuelCard: View {
     let selected = row(page)
     VStack(alignment: .leading, spacing: HeliosTokens.space(4)) {
       header(hasGoal: selected.goal != nil)
+      MacroMixCard(
+        totals: MacroCalculator.totals(for: entries),
+        profile: profile, hasEntries: !entries.isEmpty, isToday: true
+      ) { nutrient in
+        switch nutrient {
+        case .protein: page = .protein
+        case .carbs: page = .carbs
+        case .fat: page = .fat
+        }
+        revealDetail()
+      }
+      Divider()
       CaliberInfoCardPager(
         pages: TodayFuelPage.allCases, selection: $page, identifier: "todayFuel",
         cardName: String(localized: "Today's nutrition"),
@@ -201,6 +223,7 @@ private struct TodayFuelCard: View {
       ) { page in
         panel(row(page))
       }
+      .id(Self.detailID)
       if let profile { HealthEnergyGoalBreakdown(base: profile.dailyCalorieGoal) }
       if entries.isEmpty { emptyDay }
       if selected.goal == nil { goalHint }

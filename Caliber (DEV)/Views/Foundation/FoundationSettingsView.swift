@@ -6,6 +6,7 @@ struct FoundationSettingsView: View {
   @EnvironmentObject private var runtime: FoundationRuntime
   @Environment(\.heliosTheme) private var theme
   @AppStorage("widgets.shareNutrition.v1") private var sharesWidgetNutrition = false
+  @AppStorage("widgets.shareMacroGoals.v1") private var sharesWidgetMacroGoals = false
   private static var thirdPartyNotices: String {
     guard let url = Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt"),
       let text = try? String(contentsOf: url, encoding: .utf8)
@@ -44,6 +45,13 @@ struct FoundationSettingsView: View {
             .accessibilityIdentifier("shareWidgetNutrition")
           Text(
             "Off by default. When on, today's calories and macro totals can appear on your Home Screen. No food names, photos, weight, notes or Stack data are shared. Widgets use the system light or dark appearance."
+          )
+          .font(.footnote)
+          Toggle("Show Macro Goals on Widgets", isOn: $sharesWidgetMacroGoals)
+            .disabled(!sharesWidgetNutrition || runtime.settings.hideNumbers)
+            .accessibilityIdentifier("shareWidgetMacroGoals")
+          Text(
+            "Shares saved protein, carb, and fat goals with the medium widget so it can show grams left or above goal."
           )
           .font(.footnote)
           Text(
@@ -129,6 +137,9 @@ struct FoundationSettingsView: View {
         }
       }
       .listRowBackground(CaliberRowBackground())
+    }
+    .onChange(of: sharesWidgetNutrition) { _, enabled in
+      if !enabled { sharesWidgetMacroGoals = false }
     }
     .caliberScreen()
     .navigationTitle("Settings")

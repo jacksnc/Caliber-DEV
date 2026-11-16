@@ -23,6 +23,26 @@ public enum NutritionWidgetDisplayState: Equatable, Sendable {
   case `private`, current, stale, unavailable
 }
 
+/// The only extra values exported when the user turns on widget goal sharing.
+public struct NutritionWidgetMacroGoals: Codable, Equatable, Sendable {
+  public let protein: Double?
+  public let carbs: Double?
+  public let fat: Double?
+
+  public init?(protein: Double, carbs: Double, fat: Double) {
+    func valid(_ grams: Double) -> Double? { grams.isFinite && grams > 0 ? grams : nil }
+    self.protein = valid(protein)
+    self.carbs = valid(carbs)
+    self.fat = valid(fat)
+    guard isValid else { return nil }
+  }
+
+  fileprivate var isValid: Bool {
+    let amounts = [protein, carbs, fat].compactMap { $0 }
+    return !amounts.isEmpty && amounts.allSatisfy { $0.isFinite && $0 > 0 }
+  }
+}
+
 /// Short-lived presentation data, separate from the app database. Validate again after decoding.
 public struct NutritionWidgetSnapshot: Codable, Equatable, Sendable {
   public let generatedAt: Date
@@ -30,16 +50,19 @@ public struct NutritionWidgetSnapshot: Codable, Equatable, Sendable {
   public let dayStart: Date
   public let timeZoneIdentifier: String
   public let nutrition: NutritionWidgetValues?
+  public let macroGoals: NutritionWidgetMacroGoals?
 
   public init(
     generatedAt: Date, expiresAt: Date, dayStart: Date,
-    timeZoneIdentifier: String, nutrition: NutritionWidgetValues?
+    timeZoneIdentifier: String, nutrition: NutritionWidgetValues?,
+    macroGoals: NutritionWidgetMacroGoals? = nil
   ) {
     self.generatedAt = generatedAt
     self.expiresAt = expiresAt
     self.dayStart = dayStart
     self.timeZoneIdentifier = timeZoneIdentifier
     self.nutrition = nutrition
+    self.macroGoals = macroGoals
   }
 
   public static func privateSnapshot(at now: Date, timeZone: TimeZone = .current) -> Self {
@@ -52,7 +75,8 @@ public struct NutritionWidgetSnapshot: Codable, Equatable, Sendable {
 
   /// Two-hour freshness ceiling, also capped at local midnight, including DST transitions.
   public static func daily(
-    nutrition: NutritionWidgetValues, at now: Date, timeZone: TimeZone = .current
+    nutrition: NutritionWidgetValues, macroGoals: NutritionWidgetMacroGoals? = nil,
+    at now: Date, timeZone: TimeZone = .current
   ) -> Self {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = timeZone
@@ -60,14 +84,15 @@ public struct NutritionWidgetSnapshot: Codable, Equatable, Sendable {
     let midnight = calendar.date(byAdding: .day, value: 1, to: day) ?? now
     return Self(
       generatedAt: now, expiresAt: min(now.addingTimeInterval(7200), midnight), dayStart: day,
-      timeZoneIdentifier: timeZone.identifier, nutrition: nutrition)
+      timeZoneIdentifier: timeZone.identifier, nutrition: nutrition, macroGoals: macroGoals)
   }
 
   public func displayState(at now: Date, timeZone: TimeZone = .current)
     -> NutritionWidgetDisplayState
   {
-    guard let nutrition else { return .private }
+    guard let nutrition else { return macroGoals == nil ? .private : .unavailable }
     guard nutrition.isValid,
+      macroGoals?.isValid != false,
       [generatedAt, expiresAt, dayStart, now].allSatisfy({ $0.timeIntervalSince1970.isFinite }),
       let sourceZone = TimeZone(identifier: timeZoneIdentifier)
     else { return .unavailable }

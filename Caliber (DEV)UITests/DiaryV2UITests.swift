@@ -85,4 +85,31 @@ final class DiaryV2UITests: XCTestCase {
     app.buttons["diaryPreviousDay"].tap()
     XCTAssertEqual(app.staticTexts["diaryCalories"].label, "1462 calories")
   }
+
+  @MainActor func testMixScoreMatchesTodayAndSelectingAMacroOpensExistingDetail() {
+    let app = launch(theme: "graphite")
+    let score = app.staticTexts["macroMixScore"]
+    reveal(score, app: app)
+    let diaryScore = score.label
+    XCTAssertTrue(diaryScore.contains("Macro mix score"))
+    let carbs = app.buttons["macroMix-carbs"]
+    reveal(carbs, app: app)
+    XCTAssertTrue(carbs.label.contains("122 g left"))
+    let capture = XCTAttachment(screenshot: app.screenshot())
+    capture.name = "Graphite Diary macro mix"
+    capture.lifetime = .keepAlways
+    add(capture)
+    carbs.tap()
+    XCTAssertTrue(app.staticTexts["diaryMetricValue-carbs"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["diaryMetric-carbs"].isSelected)
+
+    app.tab("Today").tap()
+    reveal(score, app: app)
+    XCTAssertEqual(score.label, diaryScore)
+    reveal(app.buttons["macroMixMethod"], app: app)
+    app.buttons["macroMixMethod"].tap()
+    XCTAssertTrue(
+      app.staticTexts.containing(NSPredicate(format: "label ENDSWITH %@", "g projected")).firstMatch
+        .waitForExistence(timeout: 5))
+  }
 }

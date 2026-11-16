@@ -13,8 +13,19 @@ final class WidgetSettingsUITests: XCTestCase {
     for _ in 0..<6 where !sharing.isHittable { app.swipeUp() }
     XCTAssertTrue(sharing.isHittable)
     XCTAssertEqual(sharing.value as? String, "0")
+    let goals = app.switches["shareWidgetMacroGoals"]
+    for _ in 0..<4 where !goals.isHittable { app.swipeUp() }
+    XCTAssertTrue(goals.exists)
+    XCTAssertFalse(goals.isEnabled)
+    XCTAssertEqual(goals.value as? String, "0")
+    for _ in 0..<4 where !sharing.isHittable { app.swipeDown() }
     sharing.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     XCTAssertEqual(sharing.value as? String, "1")
+    for _ in 0..<4 where !goals.isHittable { app.swipeUp() }
+    XCTAssertTrue(goals.isEnabled)
+    XCTAssertEqual(goals.value as? String, "0")
+    goals.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+    XCTAssertEqual(goals.value as? String, "1")
     let attachment = XCTAttachment(screenshot: app.screenshot())
     attachment.name = "Frost widget sharing is an explicit choice"
     attachment.lifetime = .keepAlways
@@ -36,5 +47,8 @@ final class WidgetSettingsUITests: XCTestCase {
     XCTAssertEqual(sharing.value as? String, "1")
     sharing.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     XCTAssertEqual(sharing.value as? String, "0")
+    for _ in 0..<4 where !goals.isHittable { app.swipeUp() }
+    XCTAssertFalse(goals.isEnabled)
+    XCTAssertEqual(goals.value as? String, "0")
   }
 }

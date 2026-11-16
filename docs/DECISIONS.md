@@ -1,5 +1,13 @@
 # Decisions — Phase 0, 2026-10-07
 
+## Macro Mix Score and conditional projection
+
+Use the differences between logged and saved goal energy shares for the score.
+Project today's logged mix only from 25% of the combined macro energy until
+that amount is reached. Compare with each goal using an inclusive 10% range.
+Share only optional target grams with the medium widget, after a second opt-in.
+Keep these beta defaults explicit in [How Caliber calculates](HOW_WE_CALCULATE.md).
+
 ## V219 — Evidence-led finishing polish (2026-11-04)
 
 Apply only small presentation corrections that Codex can reproduce in the

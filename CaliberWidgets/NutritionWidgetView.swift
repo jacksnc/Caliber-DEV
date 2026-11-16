@@ -112,9 +112,15 @@ public struct NutritionWidgetView: View {
         if family == .systemMedium {
           Spacer(minLength: 0)
           VStack(alignment: .leading, spacing: 3) {
-            macro("Protein", value: values.proteinGrams, color: palette.data.protein.color)
-            macro("Carbs", value: values.carbohydrateGrams, color: palette.data.carbs.color)
-            macro("Fat", value: values.fatGrams, color: palette.data.fat.color)
+            macro(
+              "Protein", value: values.proteinGrams, goal: snapshot.macroGoals?.protein,
+              color: palette.data.protein.color)
+            macro(
+              "Carbs", value: values.carbohydrateGrams, goal: snapshot.macroGoals?.carbs,
+              color: palette.data.carbs.color)
+            macro(
+              "Fat", value: values.fatGrams, goal: snapshot.macroGoals?.fat,
+              color: palette.data.fat.color)
           }
         }
       }
@@ -130,13 +136,26 @@ public struct NutritionWidgetView: View {
     }
   }
 
-  private func macro(_ name: LocalizedStringKey, value: Double, color: Color) -> some View {
-    HStack(spacing: 4) {
+  private func macro(
+    _ name: LocalizedStringKey, value: Double, goal: Double?, color: Color
+  ) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 4) {
       Circle().fill(color).frame(width: 5, height: 5).accessibilityHidden(true)
       Text(name)
-      Text("\(number(value)) g").monospacedDigit()
+      Spacer(minLength: 0)
+      macroBalance(value: value, goal: goal)
+        .monospacedDigit()
+        .multilineTextAlignment(.trailing)
     }
     .font(.caption).accessibilityElement(children: .combine)
+  }
+
+  private func macroBalance(value: Double, goal: Double?) -> Text {
+    guard let goal else { return Text("\(number(value)) g") }
+    if value == goal { return Text("Goal reached") }
+    let balance = abs(goal - value)
+    let grams = balance < 0.5 ? "<1" : number(balance)
+    return value < goal ? Text("\(grams) g left") : Text("\(grams) g above")
   }
 
   private func action(_ title: LocalizedStringKey, destination: URL) -> some View {

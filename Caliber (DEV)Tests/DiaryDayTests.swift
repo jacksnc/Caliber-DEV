@@ -3,6 +3,27 @@ import Testing
 
 @testable import Caliber__DEV_
 
+@Test func midnightAdvancesTodayAndPreservesBrowsedDatesAndOpenDrafts() throws {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+  let previousNow = try #require(
+    calendar.date(from: DateComponents(year: 2026, month: 11, day: 14, hour: 23, minute: 55)))
+  let now = previousNow.addingTimeInterval(600)
+  let past = try #require(DiaryDay.previous(before: previousNow, calendar: calendar))
+  #expect(
+    DiaryDay.refreshSelection(
+      previousNow, previousNow: previousNow, now: now, hasOpenEditor: false, calendar: calendar)
+      == now)
+  #expect(
+    DiaryDay.refreshSelection(
+      past, previousNow: previousNow, now: now, hasOpenEditor: false, calendar: calendar)
+      == past)
+  #expect(
+    DiaryDay.refreshSelection(
+      previousNow, previousNow: previousNow, now: now, hasOpenEditor: true, calendar: calendar)
+      == previousNow)
+}
+
 @Test(arguments: [(3, 9, 23.0), (11, 2, 25.0)])
 func previousDiaryDayFollowsLocalCalendarAcrossDST(month: Int, day: Int, hours: Double) throws {
   var calendar = Calendar(identifier: .gregorian)

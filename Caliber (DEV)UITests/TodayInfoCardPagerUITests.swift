@@ -21,6 +21,22 @@ final class TodayInfoCardPagerUITests: XCTestCase {
     app.descendants(matching: .any)["todayFuel-panel"].firstMatch
   }
 
+  @MainActor private func revealPanelForSwipe(_ app: XCUIApplication) {
+    let panel = panel(app)
+    let origin = app.coordinate(withNormalizedOffset: .zero)
+    for _ in 0..<8 {
+      let navigation = app.navigationBars.firstMatch
+      let top = navigation.exists ? navigation.frame.maxY + 16 : 85
+      let bottom = app.otherElements["caliberTabBar"].frame.minY - 16
+      let mid = panel.frame.midY
+      if panel.isHittable, mid > top, mid < bottom { return }
+      let start = origin.withOffset(CGVector(dx: 12, dy: (top + bottom) / 2))
+      let movement = mid > bottom ? -150.0 : 150.0
+      start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: movement)))
+    }
+    XCTAssertTrue(panel.isHittable)
+  }
+
   /// Waits for the panel to report the page, then checks the value it shows.
   @MainActor private func assertPage(
     _ name: String, _ number: Int, shows value: String, app: XCUIApplication,
@@ -68,6 +84,7 @@ final class TodayInfoCardPagerUITests: XCTestCase {
     assertPage("Carbs", 3, shows: "122", app: app)
 
     // Horizontal swipes on the value panel page and wrap; nothing advances by itself.
+    revealPanelForSwipe(app)
     panel.swipeLeft()
     assertPage("Fat", 4, shows: "18", app: app)
     panel.swipeLeft()

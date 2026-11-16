@@ -58,3 +58,39 @@ func widgetRejectsInvalidNutrition(_ value: Double) {
     #expect(snapshot.displayState(at: now, timeZone: widgetZone) == .unavailable)
   }
 }
+
+@Test func widgetReadsTotalsOnlySnapshotsAndRevokesGoalsWithoutChangingTotals() throws {
+  let now = widgetDate("2026-11-01T17:00:00Z")
+  let optedIn = NutritionWidgetSnapshot.daily(
+    nutrition: widgetValues, macroGoals: .init(protein: 120, carbs: 0, fat: 60),
+    at: now, timeZone: widgetZone)
+  #expect(optedIn.macroGoals?.protein == 120)
+  #expect(optedIn.macroGoals?.carbs == nil)
+  #expect(optedIn.displayState(at: now, timeZone: widgetZone) == .current)
+  #expect(optedIn.displayState(at: optedIn.expiresAt, timeZone: widgetZone) == .stale)
+
+  let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let store = NutritionWidgetSnapshotStore(directory: directory)
+  try store.write(optedIn)
+  #expect(store.read() == optedIn)
+  let totalsOnly = NutritionWidgetSnapshot.daily(
+    nutrition: widgetValues, at: now, timeZone: widgetZone)
+  try store.write(totalsOnly)
+  let data = try Data(contentsOf: directory.appendingPathComponent("nutrition-widget-v1.json"))
+  #expect(!String(decoding: data, as: UTF8.self).contains("macroGoals"))
+  #expect(store.read()?.macroGoals == nil)
+  #expect(store.read()?.nutrition == widgetValues)
+}
+
+@Test func widgetRejectsInvalidDecodedGoals() throws {
+  let now = widgetDate("2026-11-01T17:00:00Z")
+  let snapshot = NutritionWidgetSnapshot.daily(
+    nutrition: widgetValues, at: now, timeZone: widgetZone)
+  let data = try JSONEncoder().encode(snapshot)
+  var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+  json["macroGoals"] = ["protein": -120]
+  let corrupted = try JSONDecoder().decode(
+    NutritionWidgetSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
+  #expect(corrupted.displayState(at: now, timeZone: widgetZone) == .unavailable)
+}

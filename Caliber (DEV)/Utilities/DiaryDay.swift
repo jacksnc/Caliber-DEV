@@ -1,6 +1,17 @@
 import Foundation
 
 nonisolated enum DiaryDay {
+  /// A diary following today advances at midnight. Browsed dates and active
+  /// editors retain their selected date.
+  static func refreshSelection(
+    _ selection: Date, previousNow: Date, now: Date, hasOpenEditor: Bool, calendar: Calendar
+  ) -> Date {
+    guard !hasOpenEditor, calendar.isDate(selection, inSameDayAs: previousNow),
+      !calendar.isDate(previousNow, inSameDayAs: now)
+    else { return selection }
+    return now
+  }
+
   static func previous(before date: Date, calendar: Calendar) -> Date? {
     guard date.timeIntervalSinceReferenceDate.isFinite else { return nil }
     return calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: date))

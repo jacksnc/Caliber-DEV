@@ -1,5 +1,31 @@
 # Caliber AI handoff
 
+## Macro Mix and medium widget beta
+
+Work is isolated on `codex/macro-mix-beta`, based on `6d09ccc`. Today and
+Diary use the same 4/4/9 score and conditional projection. The new buttons
+open the existing nutrition pages. Diary keeps active editors on their
+selected day across midnight and shows meal macro totals on demand. The
+medium Home Screen widget exports optional goal grams only with separate
+consent, through the existing expiring cache. See
+[How Caliber calculates](HOW_WE_CALCULATE.md) and [iPhone widgets](IPHONE_WIDGETS.md).
+
+Foundation package tests, the isolated midnight check, strict Dynamic Type
+lint and the iOS simulator build passed. The final unsigned iPhoneOS archive at
+`/tmp/caliber-macro-mix-beta-final-hardware.xcarchive` passed all ten packaging
+checks. The score agreement, detail navigation and consent UI cases passed
+on iPhone 17. The Today swipe regression passed after the test brought the panel
+into view. The first compact iOS 27.2 run stopped in XCTest startup, and the
+app unit attempts hit CoreSimulator's IPC error before executing their tests.
+Xcode summaries are in `/tmp/caliber-macro-mix-beta-ui`.
+
+Continue with the complete fixture regression, then signed iPhone checks for
+VoiceOver, widget refresh and redaction, camera and Apple Health. Validate the
+minimum supported iOS version before internal TestFlight. The owner asked to
+continue on the Simulator for now. Keep serving preview, reusable meals and a
+weekly widget after beta feedback. Catalog refresh `104db4d` still has its own
+review and merge. Restaurant data reuse and App Store work are later milestones.
+
 ## Final visual pass — 2026-11-04
 
 Owner requested a final visual/feature pass and separate AI critiques. Codex
