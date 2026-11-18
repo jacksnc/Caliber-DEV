@@ -76,108 +76,156 @@ struct ProgressRangePicker: View {
   }
 }
 
-/// "Calories": the last seven days as bars with the daily goal as a reference line.
+/// Overview charts use saved diary totals, with a visible gap for an unlogged day.
 struct CaloriesWeekCard: View {
   let entries: [DiaryEntry]
   let goal: Double?
   @EnvironmentObject private var runtime: FoundationRuntime
   @Environment(\.heliosTheme) private var theme
+
+  var body: some View {
+    TimelineView(.periodic(from: .now, by: 60)) { clock in
+      NutritionWeekChart(
+        title: "Calories", summary: NutritionWeekSummary(entries: entries, now: clock.date),
+        metric: \.calories,
+        unit: runtime.settings.energyUnit.rawValue, color: theme.palette.data.energy.color,
+        multiplier: runtime.settings.energyUnit == .kilojoules ? 4.184 : 1,
+        goal: goal
+      )
+      .accessibilityIdentifier("progressCalories")
+    }
+  }
+}
+
+struct MacroWeekCard: View {
+  let entries: [DiaryEntry]
+  @Environment(\.heliosTheme) private var theme
+
+  var body: some View {
+    TimelineView(.periodic(from: .now, by: 60)) { clock in
+      let summary = NutritionWeekSummary(entries: entries, now: clock.date)
+      VStack(spacing: 24) {
+        NutritionWeekChart(
+          title: "Protein", summary: summary, metric: \.protein, unit: "g",
+          color: theme.palette.data.protein.color)
+        Divider()
+        NutritionWeekChart(
+          title: "Carbs", summary: summary, metric: \.carbs, unit: "g",
+          color: theme.palette.data.carbs.color)
+        Divider()
+        NutritionWeekChart(
+          title: "Fat", summary: summary, metric: \.fat, unit: "g",
+          color: theme.palette.data.fat.color)
+      }
+      .accessibilityIdentifier("progressMacroWeek")
+    }
+  }
+}
+
+private struct NutritionWeekChart: View {
+  let title: LocalizedStringKey
+  let summary: NutritionWeekSummary
+  let metric: KeyPath<MacroTotals, Double>
+  let unit: String
+  let color: Color
+  var multiplier: Double = 1
+  var goal: Double? = nil
+  @Environment(\.heliosTheme) private var theme
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @ScaledMetric(relativeTo: .footnote) private var chartHeight = 108.0
 
-  @ScaledMetric(relativeTo: .footnote) private var chartHeight = 104.0
+  private var maximum: Double {
+    max(1, summary.days.map { $0.totals[keyPath: metric] * multiplier }.max() ?? 0)
+  }
 
-  private struct Day: Identifiable {
-    let date: Date
-    let value: Double
-    let hasEntries: Bool
-    var id: Date { date }
+  private func number(_ value: Double) -> String {
+    UnitFormatting.number(value, locale: locale, fractionDigits: 0)
   }
 
   var body: some View {
-    let unit = runtime.settings.energyUnit
-    let days = lastSevenDays(unit: unit)
-    // An unset goal is stored as 0; it draws no reference line.
-    let target = goal.flatMap { $0 > 0 ? UnitFormatting.energy($0, unit: unit) : nil }
-    VStack(alignment: .leading, spacing: HeliosTokens.space(3)) {
-      ViewThatFits(in: .horizontal) {
-        HStack(alignment: .top, spacing: 8) {
-          Text("Calories").heliosFont(.section).accessibilityAddTraits(.isHeader)
-          Spacer(minLength: 8)
-          calorieDetail(target: target, unit: unit)
-        }
-        VStack(alignment: .leading, spacing: 4) {
-          Text("Calories").heliosFont(.section).accessibilityAddTraits(.isHeader)
-          calorieDetail(target: target, unit: unit)
-        }
-      }
-      Chart {
-        ForEach(days) { day in
-          BarMark(
-            x: .value("Day", day.date, unit: .day), y: .value(unit.rawValue, day.value),
-            width: .fixed(20)
-          )
-          .foregroundStyle(theme.palette.data.energy.color)
-          .cornerRadius(4)
-        }
-        if let target {
-          RuleMark(y: .value("Goal", target))
-            .foregroundStyle(theme.palette.data.reference.color)
-            .lineStyle(StrokeStyle(lineWidth: 2))
+    VStack(alignment: .leading, spacing: 12) {
+      Text(title).heliosFont(.section).accessibilityAddTraits(.isHeader)
+      if typeSize.isAccessibilitySize {
+        average
+        bars
+      } else {
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .center, spacing: 20) {
+            average.frame(width: 116, alignment: .leading)
+            bars.frame(minWidth: 180)
+          }
+          VStack(alignment: .leading, spacing: 16) {
+            average
+            bars
+          }
         }
       }
-      .chartXAxis {
-        AxisMarks(values: .stride(by: .day)) {
-          AxisValueLabel(format: .dateTime.weekday(.abbreviated), centered: true)
-        }
-      }
-      .heliosChartStyle()
-      .frame(height: chartHeight)
-      .accessibilityElement()
-      .accessibilityLabel("Calories for the last seven days")
-      .accessibilityValue(summary(days, unit: unit))
-      // Empty bars and a logged zero look alike, so say plainly when nothing was logged.
-      if !days.contains(where: \.hasEntries) {
-        Text("No food logged in the last 7 days.")
-          .heliosFont(.callout)
-          .foregroundStyle(theme.palette.text.secondary.color)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-    }
-    .accessibilityIdentifier("progressCalories")
-  }
-
-  private func calorieDetail(target: Double?, unit: EnergyUnit) -> some View {
-    VStack(alignment: .trailing, spacing: 2) {
-      Text("Last 7 days · today so far").heliosFont(.footnote)
-        .fixedSize(horizontal: false, vertical: true)
-      if let target {
-        Text(
-          "Target \(UnitFormatting.number(target, locale: locale, fractionDigits: 0)) \(unit.rawValue)"
-        )
+      Text("\(summary.loggedDayCount) of 7 days logged · today so far")
+        .heliosFont(.footnote)
+        .foregroundStyle(theme.palette.text.secondary.color)
+      Text("Dashed bars mean no logs. A dash at the base means a logged zero.")
         .heliosFont(.caption)
+        .foregroundStyle(theme.palette.text.secondary.color)
         .fixedSize(horizontal: false, vertical: true)
+      if let goal, goal.isFinite, goal > 0 {
+        Text("Current daily goal: \(number(goal * multiplier)) \(unit)")
+          .heliosFont(.caption)
+          .foregroundStyle(theme.palette.text.secondary.color)
       }
     }
-    .foregroundStyle(theme.palette.text.secondary.color)
   }
 
-  private func lastSevenDays(unit: EnergyUnit) -> [Day] {
-    let calendar = Calendar.current
-    let today = calendar.startOfDay(for: .now)
-    return (0..<7).reversed().compactMap { offset in
-      guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
-      let logged = entries.filter { calendar.isDate($0.date, inSameDayAs: day) }
-      let total = MacroCalculator.totals(for: logged).calories
-      return Day(
-        date: day, value: UnitFormatting.energy(total, unit: unit), hasEntries: !logged.isEmpty)
+  private var average: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text("Logged-day avg").heliosFont(.caption)
+        .foregroundStyle(theme.palette.text.secondary.color)
+      if let value = summary.average(metric) {
+        Text("\(number(value * multiplier)) \(unit)").heliosFont(.section).monospacedDigit()
+      } else {
+        Text("No logs yet").heliosFont(.bodyStrong)
+      }
     }
+    .fixedSize(horizontal: false, vertical: true)
   }
 
-  private func summary(_ days: [Day], unit: EnergyUnit) -> String {
-    days.map {
-      "\($0.date.formatted(.dateTime.weekday(.wide))) \(UnitFormatting.number($0.value, locale: locale, fractionDigits: 0)) \(unit.rawValue)"
+  private var bars: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(alignment: .bottom, spacing: 8) {
+        ForEach(summary.days) { day in
+          let value = max(0, day.totals[keyPath: metric] * multiplier)
+          VStack(spacing: 8) {
+            GeometryReader { proxy in
+              ZStack(alignment: .bottom) {
+                Capsule().fill(theme.palette.text.primary.color.opacity(0.06))
+                if day.hasEntries {
+                  if value > 0 {
+                    Capsule().fill(color)
+                      .frame(height: max(3, proxy.size.height * min(value / maximum, 1)))
+                  } else {
+                    RoundedRectangle(cornerRadius: 2).fill(color).frame(height: 3)
+                  }
+                } else {
+                  Capsule().strokeBorder(
+                    theme.palette.text.secondary.color,
+                    style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                }
+              }
+            }
+            .frame(height: chartHeight)
+            Text(day.date, format: .dateTime.weekday(.narrow)).heliosFont(.caption)
+              .foregroundStyle(theme.palette.text.secondary.color)
+          }
+          .frame(maxWidth: .infinity)
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide).month().day()))
+          .accessibilityValue(day.hasEntries ? "\(number(value)) \(unit) logged" : "No food logged")
+        }
+      }
+      Text("Scale: 0–\(number(maximum)) \(unit)")
+        .heliosFont(.caption)
+        .foregroundStyle(theme.palette.text.secondary.color)
     }
-    .joined(separator: ", ")
   }
 }
 

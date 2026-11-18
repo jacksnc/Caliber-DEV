@@ -136,6 +136,36 @@ final class ThemeIntegrationUITests: XCTestCase {
     try audit(app, largeText: false)
   }
 
+  @MainActor func testProgressWeeklyChartsAtLargestText() throws {
+    let app = launch(theme: "frost", largeText: true, showcase: true)
+    app.tab("Progress").tap()
+    for title in ["Calories", "Protein", "Carbs", "Fat"] {
+      let heading = app.staticTexts[title].firstMatch
+      reveal(heading, app: app)
+      XCTAssertTrue(heading.isHittable)
+      capture("Frost-AX5-Weekly-\(title)", app: app)
+      try audit(app, largeText: true)
+    }
+  }
+
+  /// Reference-inspired weekly charts render from saved fictional logs in every palette.
+  @MainActor func testProgressWeeklyChartsInAllThemes() throws {
+    for theme in ["graphite", "frost", "oled"] {
+      let app = launch(theme: theme, showcase: true)
+      app.tab("Progress").tap()
+      let calories = app.descendants(matching: .any)["progressCalories"].firstMatch
+      reveal(calories, app: app)
+      XCTAssertTrue(calories.exists)
+      capture("\(theme)-Weekly-Calories", app: app)
+      let macros = app.descendants(matching: .any)["progressMacroWeek"].firstMatch
+      reveal(macros, app: app)
+      XCTAssertTrue(macros.exists)
+      capture("\(theme)-Weekly-Macros", app: app)
+      try audit(app, largeText: false)
+      app.terminate()
+    }
+  }
+
   /// The Today Deck works with named page buttons as well as the panel's horizontal swipe.
   @MainActor func testTodayDeckNamedPagesAndSwipe() throws {
     let app = launch(theme: "graphite", showcase: true)

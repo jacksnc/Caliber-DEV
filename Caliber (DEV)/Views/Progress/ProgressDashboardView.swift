@@ -70,6 +70,24 @@ struct ProgressDashboardView: View {
             .caliberSectionHeader()
           }
 
+          // Food cards are always the last seven days, whatever weight range is selected.
+          Section {
+            CaloriesWeekCard(entries: diary, goal: profiles.first?.dailyCalorieGoal)
+              .progressCardRow()
+          } header: {
+            ProgressSectionHeader(
+              "Nutrition", detail: "Last 7 days · not affected by the range above",
+              identifier: "progressNutritionHeader")
+          }
+          Section {
+            MacroWeekCard(entries: diary)
+              .progressCardRow()
+          }
+          Section {
+            MacroSplitCard(entries: diary)
+              .progressCardRow()
+          }
+
           Section {
             if entries.isEmpty {
               HeliosEmptyState(
@@ -129,19 +147,6 @@ struct ProgressDashboardView: View {
               "Timeline", detail: timelineDetail, identifier: "progressTimelineHeader")
           }
 
-          // Food cards are always the last seven days, whatever weight range is selected.
-          Section {
-            CaloriesWeekCard(entries: diary, goal: profiles.first?.dailyCalorieGoal)
-              .progressCardRow()
-          } header: {
-            ProgressSectionHeader(
-              "Nutrition", detail: "Last 7 days · not affected by the range above",
-              identifier: "progressNutritionHeader")
-          }
-          Section {
-            MacroSplitCard(entries: diary)
-              .progressCardRow()
-          }
         }
       }
       // The floating tab bar overlays the TabView instead of reserving list space.

@@ -1,5 +1,12 @@
 # Decisions — Phase 0, 2026-10-07
 
+## Weekly Progress cards — 2026-11-18
+
+Use the owner's reference for capsule-bar layouts, retaining Caliber's palette
+and weight trend. Put nutrition above the photo timeline. Average only logged
+days, label coverage and partial today, and distinguish missing logs with a
+dashed track from an explicitly logged zero. No data/provider/schema changes.
+
 ## Reference-refresh follow-up — 2026-11-18
 
 The owner's newer Today and food-entry references supersede the November 16

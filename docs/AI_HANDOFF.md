@@ -1,5 +1,20 @@
 # Caliber AI handoff
 
+## Weekly Progress overview — 2026-11-18
+
+Progress now puts weekly nutrition above the photo timeline: capsule-bar energy,
+protein, carb and fat charts, plus the existing weight trend and macro split.
+`NutritionWeekSummary` groups seven local dates through now, sums saved serving
+quantities, and averages logged days only. Dashed tracks mark missing days;
+logged zeros use a baseline dash. Coverage and partial today are explicit.
+No data migration, provider, or goal formula change. Charts refresh every minute.
+
+Three summary tests passed and the three-theme UI case passed with text-clipping
+audits. Exported Graphite/Frost screenshots inspected. Compact iPhone SE AX5 check passed for all four chart headings, with Dynamic Type
+and text-clipping audits; its Protein screenshot was inspected.
+Result bundles: `/tmp/caliber-iphone-signing.zz2jKs/progress-weekly.xcresult` and
+`progress-weekly-compact.xcresult`. This revision is not installed on the phone.
+
 ## Reference-inspired Today and food entry
 
 Today shows the saved-log week strip, energy and macro bars, and direct meal

@@ -18,6 +18,20 @@ Calories and macros are independently editable. The app preserves the entered or
 
 **Macro projection:** Today scales the logged mix to the combined energy implied by the three macro goals. This assumes you keep the same mix and reach that combined energy. Caliber starts projecting at 25% of the combined amount. It calls the projection on track when all three amounts land within 10% of their respective goals, including the endpoints. If a macro is already more than 10% above goal, or the combined amount is already reached, Today shows recorded values. Diary shows recorded progress for other dates and compares it with current goals. The score and projection need positive finite goals for all three macros and usable logged macros. Individual bars can show the logged amount or a balance against each available goal.
 
+## Weekly nutrition overview — 2026-11-18
+
+Progress shows seven local calendar dates ending today. Each bar sums saved diary
+entries for that date, including serving quantities, through the current time;
+future-dated entries are excluded. The displayed logged-day average divides the
+sum by the number of days with entries, including an explicitly logged zero and
+partial today. Days with no entries have dashed empty tracks and are excluded
+from that average. This is recorded intake, not an estimate of missing meals.
+Each metric has its own zero-based scale, labeled with its upper bound; bar
+heights across different nutrients are not directly comparable. Energy uses the
+saved kcal/kJ display preference. The current calorie goal is labeled separately
+and does not change recorded values or the bar scale. The existing macro energy
+split and weight trend remain separate views.
+
 ## Future calculation principles
 
 Every estimate must show its method, source/version, input coverage and limitations. Missing is different from zero. A value users correct remains their value, with provenance retained. Display rounding must not silently alter stored amounts.

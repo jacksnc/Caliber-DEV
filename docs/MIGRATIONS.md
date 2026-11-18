@@ -1,5 +1,10 @@
 # Migration contract v1
 
+## Weekly Progress charts — 2026-11-18
+
+Read-only aggregation and presentation of existing diary and weight entries.
+No stored field, preference, or schema migration.
+
 ## Macro Mix Score and widget goals
 
 The score and projection read existing logs and goals. No SwiftData migration

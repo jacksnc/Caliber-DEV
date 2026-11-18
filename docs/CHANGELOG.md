@@ -436,3 +436,10 @@ No health calculation, persistence or user-device changes.
   stale widget preview around local midnight.
 - Prepare bounded Claude/Gemini assignments; native prompts remain pending while
   the Mac is locked. Independently review routing and run isolated native checks.
+
+## 2026-11-18 — Weekly Progress overview
+
+- Add seven-day capsule charts for logged calories, protein, carbs and fat,
+  with recorded-day averages, coverage and visible missing-day tracks.
+- Bring nutrition above the check-in timeline; preserve weight trend and
+  macro energy split. Add calendar/serving tests and themed simulator checks.
