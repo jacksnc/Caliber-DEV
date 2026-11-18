@@ -1,5 +1,45 @@
 # Caliber AI handoff
 
+## Reference-inspired Today and food entry
+
+Today shows the logged-day week strip, energy and macro bars, and direct meal
+logging sheets. Food search uses a compact meal picker and four shortcut columns
+at normal text sizes, with fewer columns as text grows. Each meal route carries
+its date and opens the existing editable review. Signed hardware compilation,
+scoped formatting and diff checks passed. Runtime visual checks remain pending.
+The Claude skill doctor could not find the Claude CLI on PATH, so no Claude
+subagent was dispatched.
+
+## OLED and goal field polish
+
+- OLED keeps its black canvas and uses the existing increased contrast dark
+  palette with opaque controls. Profile units and Stack input hints use the
+  theme's readable text colors, and OLED form navigation bars are opaque.
+- Profile Daily Goals show up to one decimal place. An unchanged field keeps
+  its original value when saved. Edited fields use the existing locale-aware
+  parser and validation. Stack amounts and calculations are unchanged.
+- The rounded-field tests passed for en-US and de-DE, and the OLED Profile
+  and Stack simulator case passed. The final signed build installed and
+  launched on the paired iPhone.
+
+## iPhone beta feedback
+
+- The widget refresh alert was raised globally by the nutrition publisher.
+  The app and extension now use an app-owned cache directory inside their
+  shared container, remove the legacy root snapshot, and keep file protection,
+  backup exclusion, consent, and expiry. Refresh failures fall back to the
+  neutral widget and log an error code instead of presenting a modal.
+- Add Exercise now has a visible manual entry row and a text toolbar action.
+  Both use the existing saved custom exercise editor and add the result to the
+  active workout.
+- Restaurants can search all 200 chain names in the intake inventory. A
+  directory entry can start a personal menu. The app bundles only the names.
+  The imported nutrition catalog still requires the review in ADR-015.
+- The signed iPhone build passed and launched on the paired iPhone. The three
+  focused widget cache tests and both isolated simulator cases passed. The
+  next on-device check is that Daily Nutrition displays shared data and clears
+  it when sharing is turned off. No SwiftData migration.
+
 ## Reference layout match — 2026-11-16
 
 The owner supplied four Claude screenshot sheets. The working branch is
@@ -25,14 +65,64 @@ and Diary, and Today nutrition paging/swipes. On iPhone SE (3rd generation),
 Frost Diary passed its largest-text audit and Breakfast route, and Today passed
 its largest-text nutrition paging check.
 Screenshots and test logs are in `/tmp/caliber-reference-qa`.
-The final nested Profile route adjustment rebuilt successfully; the fixture
-checks above exercised the reference layout before that adjustment. Check the
-remaining workout, Profile and food entry detail screens before declaring parity.
-The owner's device build is separate.
+The final nested Profile route adjustment rebuilt successfully; the route and
+visual checks below include that adjustment. The owner's device build is
+separate.
+
+### Train/Profile/scanner reference pass — 2026-11-16
+
+Codex reviewed and selectively integrated Claude's scanner result/review-sheet
+changes from its separate Caliber-DEV checkout. The camera result shows source,
+serving and label values, offers portion choices, then opens the editable food
+review. It does not save before review. Graphite and Frost Train, Profile and
+scanner screens were visually inspected in the iPhone 17 QA captures at
+`/tmp/caliber-screens-standard-b-attachments`; the standard screen tour and the
+iPhone SE default/Accessibility XXXL route checks passed. Compact route results:
+`/tmp/Caliber-Screens-Compact-20261116.xcresult` (4 passed).
+
+The scanner-result UI-test product is explicitly local and fictional in DEBUG;
+the regular barcode fixture still exercises the online-consent gate. The compact
+iPhone SE Accessibility XXXL scanner result/review flow passes for Graphite and
+Frost (2 passed) at `/tmp/Caliber-Scanner-AX5-Compact-20261116e.xcresult`.
+Its result-sheet captures are in `/tmp/caliber-ax5-success-attachments`. Four
+iPhone 17 food cases pass at `/tmp/Caliber-FoodBarcode-Standard-20261116.xcresult`:
+online permission and fictional product review, offline USDA packaged-food
+logging, Oikos Pro barcode serving, and a liquid serving retained in mL.
+This closes the simulator visual-reference pass.
+
+Train adds an accessible Start/Rest control for a manual elapsed rest interval;
+completing the next set returns it to the existing automatic timer. Add Set
+retains the previous set's weight/repetition target. Today Deck page buttons,
+swipe paging, Macro Mix detail and hidden-Stack behavior passed the focused
+3-case run at `/tmp/Caliber-Deck-Train-20261116c.xcresult`. Profile and scanner
+visuals remain consistent in both themes. No persistent schema, nutrition math,
+provider, restaurant menu or privacy gate changed; no migration.
+
+The pager's accessibility hint now matches its left/right touch gesture and
+explains VoiceOver's adjustable and Previous/Next alternatives. Verify the
+spoken hint on device. XCTest does not expose the hint as an XCUIElement
+attribute, so the UI test checks navigation. The focused rerun was attempted
+twice on the named iPhone 17 QA
+simulator, but Xcode did not execute tests: the first run blocked while waiting
+for its XCTest worker to materialize, and the fresh package-copy run stalled in
+build orchestration. Both were stopped. There is no new UI-test result.
+
+The recurring simulator warning `Invalid frame dimension (negative or non-finite)`
+is still unlocated. Claude's read-only session could not access this local branch
+or its simulator logs; review of published branches found no confirmed unsafe
+frame, only an unverified hypothesis about the per-second workout header.
+Diagnosis still needs a timestamp/backtrace from the simulator runtime. The full
+SwiftUI image-based contrast audit produced generic
+glass-node failures without foreground/background pairs in both themes, so it
+is not counted as a pass; HeliosDesign's composited palette contrast audit passed
+11/11. Simulator camera capture, physical-device camera behavior, direct
+VoiceOver testing, Increase Contrast, and VoiceOver with the result sheet remain
+open for the beta device check. The simulator has no camera.
 
 ## Macro Mix and medium widget beta
 
-Work is isolated on `codex/macro-mix-beta`, based on `6d09ccc`. Today and
+Work is isolated in `/Users/jcrock/Documents/Codex/Caliber-macro-mix-beta`,
+branch `codex/lookbook-reference-match`. Today and
 Diary use the same 4/4/9 score and conditional projection. The new buttons
 open the existing nutrition pages. Diary keeps active editors on their
 selected day across midnight and shows meal macro totals on demand. The

@@ -41,6 +41,8 @@ struct CaliberCanvas: View {
 /// Lists retain native swipe actions and section grouping while using Helios surfaces.
 struct CaliberRowBackground: View {
   @Environment(\.heliosTheme) private var theme
+  @Environment(\.caliberOLED) private var oled
+  @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
     Rectangle()
@@ -48,7 +50,10 @@ struct CaliberRowBackground: View {
         theme.reduceTransparency ? theme.palette.opaque.base.color : theme.palette.glass.base.color
       )
       .overlay {
-        if theme.palette.isHighContrast {
+        if oled && contrast != .increased {
+          // Adjacent list rows share an edge, so use a thin stroke to avoid a heavy divider.
+          Rectangle().strokeBorder(theme.palette.border.hairline.color, lineWidth: 0.5)
+        } else if theme.palette.isHighContrast {
           Rectangle().strokeBorder(theme.palette.border.strong.color, lineWidth: 1.5)
         }
       }
@@ -68,9 +73,11 @@ private struct CaliberLabelStyle: LabelStyle {
 
 private struct CaliberScreen: ViewModifier {
   @Environment(\.heliosTheme) private var theme
+  @Environment(\.caliberOLED) private var oled
 
   func body(content: Content) -> some View {
-    content
+    let screen =
+      content
       .font(.body)
       .labelStyle(CaliberLabelStyle())
       .scrollContentBackground(.hidden)
@@ -82,6 +89,13 @@ private struct CaliberScreen: ViewModifier {
         theme.palette.text.tertiary.color
       )
       .tint(theme.palette.accent.base.color)
+    if oled {
+      screen
+        .toolbarBackground(Color.black, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+    } else {
+      screen
+    }
   }
 }
 

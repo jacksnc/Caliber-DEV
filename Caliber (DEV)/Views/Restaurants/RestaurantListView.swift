@@ -32,7 +32,22 @@ struct RestaurantListView: View {
   private var filteredRestaurants: [Restaurant] {
     let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !query.isEmpty else { return restaurants }
-    return restaurants.filter { FoodSearchText.matches($0.name, query: query) }
+    return restaurants.filter { RestaurantSourceDirectory.matches($0.name, query: query) }
+  }
+
+  private var filteredDirectory: [String] {
+    let menuNames = restaurants.map(\.name) + (importedCatalog?.restaurants.map(\.name) ?? [])
+    let existing = Set(menuNames.map(RestaurantSourceDirectory.nameKey))
+    return RestaurantSourceDirectory.names.filter {
+      !existing.contains(RestaurantSourceDirectory.nameKey($0))
+        && RestaurantSourceDirectory.matches($0, query: searchText)
+    }
+  }
+
+  private var hasMatchingImportedMenus: Bool {
+    importedCatalog?.restaurants.contains {
+      RestaurantSourceDirectory.matches($0.name, query: searchText)
+    } ?? false
   }
 
   var body: some View {
@@ -73,7 +88,7 @@ struct RestaurantListView: View {
             Section(importedCatalog.fictional ? "Fictional Test Menus" : "Imported Menus") {
               ForEach(
                 importedCatalog.restaurants.filter {
-                  FoodSearchText.matches($0.name, query: searchText)
+                  RestaurantSourceDirectory.matches($0.name, query: searchText)
                 }, id: \.id
               ) { restaurant in
                 if let source = importedCatalog.sources.first(where: {
@@ -104,9 +119,7 @@ struct RestaurantListView: View {
 
         if isLoading && restaurants.isEmpty {
           ProgressView("Loading restaurants…")
-        } else if filteredRestaurants.isEmpty && loadError == nil {
-          ContentUnavailableView.search(text: searchText)
-        } else {
+        } else if !filteredRestaurants.isEmpty {
           Section {
             ForEach(filteredRestaurants) { restaurant in
               NavigationLink {
@@ -143,7 +156,10 @@ struct RestaurantListView: View {
               .footnote
             ).fixedSize(horizontal: false, vertical: true)
           }
+        } else if filteredDirectory.isEmpty && !hasMatchingImportedMenus && loadError == nil {
+          ContentUnavailableView.search(text: searchText)
         }
+        directorySection
       }
     }
     .caliberScreen()
@@ -174,6 +190,30 @@ struct RestaurantListView: View {
     }
   }
 
+  @ViewBuilder private var directorySection: some View {
+    let names = filteredDirectory
+    if !names.isEmpty {
+      Section("Restaurant Directory") {
+        ForEach(names, id: \.self) { name in
+          NavigationLink {
+            RestaurantDirectoryEntryView(name: name, mealType: mealType, date: date)
+          } label: {
+            VStack(alignment: .leading, spacing: 4) {
+              Text(name)
+              Text("Custom menu available")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            .frame(minHeight: 48)
+          }
+          .accessibilityLabel(name)
+          .accessibilityHint("Custom menu available")
+          .listRowBackground(CaliberRowBackground())
+        }
+      }
+    }
+  }
+
   private func loadCatalog() async {
     isLoading = true
     loadError = nil
@@ -184,6 +224,44 @@ struct RestaurantListView: View {
       // Leaving this screen can cancel its initial load.
     } catch {
       loadError = error.localizedDescription
+    }
+  }
+}
+
+/// Browsing does not create SwiftData records. A personal menu begins when the user asks for one.
+private struct RestaurantDirectoryEntryView: View {
+  @Environment(\.modelContext) private var modelContext
+  @State private var savedRestaurant: Restaurant?
+  @State private var error: String?
+  let name: String
+  let mealType: MealType
+  let date: Date
+
+  var body: some View {
+    if let savedRestaurant {
+      RestaurantDetailView(restaurant: savedRestaurant, mealType: mealType, date: date)
+    } else {
+      ContentUnavailableView {
+        Label("Build Your Own Menu", systemImage: "fork.knife")
+      } description: {
+        Text(
+          "Add your own items and nutrition for this restaurant while its menu is pending review."
+        )
+      } actions: {
+        Button("Start Custom Menu", action: startMenu)
+        if let error { Text(error).font(.footnote).foregroundStyle(.secondary) }
+      }
+      .caliberScreen()
+      .navigationTitle(name)
+      .navigationBarTitleDisplayMode(.inline)
+    }
+  }
+
+  private func startMenu() {
+    do {
+      savedRestaurant = try CustomRestaurantEditor.create(name: name, in: modelContext)
+    } catch {
+      self.error = error.localizedDescription
     }
   }
 }

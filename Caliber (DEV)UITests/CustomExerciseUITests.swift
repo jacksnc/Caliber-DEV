@@ -22,9 +22,12 @@ final class CustomExerciseUITests: XCTestCase {
     let app = launch()
     app.buttons["startWorkout"].tap()
     app.buttons["Add Exercise"].firstMatch.tap()
+    let manual = app.buttons["pickerAddExerciseManually"]
+    XCTAssertTrue(manual.waitForExistence(timeout: 5))
+    XCTAssertTrue(manual.isHittable)
     let name = "QA Cable Press Variation"
     type(name, into: app.searchFields.firstMatch)
-    app.buttons["pickerCreateMissingExercise"].tap()
+    manual.tap()
     let nameField = app.textFields["customExerciseName"]
     XCTAssertTrue(nameField.waitForExistence(timeout: 5))
     XCTAssertEqual(nameField.value as? String, name)

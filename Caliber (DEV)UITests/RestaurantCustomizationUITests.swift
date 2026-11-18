@@ -66,6 +66,21 @@ final class RestaurantCustomizationUITests: XCTestCase {
   }
 
   @MainActor
+  func testDirectoryRestaurantCanStartAPersonalMenu() {
+    let app = XCUIApplication()
+    app.launchArguments = ["--progress-ui-testing"]
+    app.launch()
+    openRestaurant("Starbucks", in: app)
+    let start = app.buttons["Start Custom Menu"]
+    XCTAssertTrue(start.waitForExistence(timeout: 5))
+    start.tap()
+    let add = app.buttons["Add Custom Item"]
+    XCTAssertTrue(add.waitForExistence(timeout: 5))
+    add.tap()
+    XCTAssertTrue(app.textFields["customMenuItemName"].waitForExistence(timeout: 5))
+  }
+
+  @MainActor
   func testChipotleOnlyOffersDoublingForEligibleProtein() {
     let app = XCUIApplication()
     app.launchArguments = ["--progress-ui-testing"]

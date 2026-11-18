@@ -15,8 +15,14 @@ sharing or background logging. See parallel/integrated-iphone/VERIFICATION.md.
 
 ## Privacy contract review
 
-New App Group: `group.CAL.Caliber-DEV.widgets`, used only by this app and its own
-WidgetKit extension. Only `nutrition-widget-v1.json` is written. Its allowlist is
+App Group: `group.CAL.Caliber-DEV.widgets`, used only by this app and its own
+WidgetKit extension. The snapshot lives in the app-owned
+`NutritionWidgetCache/nutrition-widget-v1.json` directory. The old root-level
+file is deleted on refresh or consent revocation. Backup exclusion applies to
+the cache directory. A failed refresh clears the cache when possible, requests
+a reload, and logs an error code without showing a blocking alert or logging
+nutrition values.
+The snapshot's allowlist is
 four recorded daily totals (kcal/protein/carbs/fat), generated/expiry/day dates,
 timezone identifier, and optional positive macro goal grams. The snapshot
 excludes scores, projections, energy goals, identifiers, foods, notes, photos,

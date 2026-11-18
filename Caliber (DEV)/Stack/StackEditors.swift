@@ -11,6 +11,8 @@ struct StackCompoundEditor: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
   @Environment(\.calendar) private var calendar
+  @Environment(\.heliosTheme) private var theme
+  @Environment(\.caliberOLED) private var oled
   @State private var name = ""
   @State private var form = StackForm.pen
   @State private var unit = StackUnit.mg
@@ -37,7 +39,7 @@ struct StackCompoundEditor: View {
       Form {
         Group {
           Section {
-            TextField("Name", text: $name)
+            TextField("Name", text: $name, prompt: fieldPrompt("Name"))
               .accessibilityIdentifier("stackName")
             Picker("Form", selection: $form) {
               ForEach(StackForm.allCases) { Text($0.title).tag($0) }
@@ -48,7 +50,7 @@ struct StackCompoundEditor: View {
 
           Section {
             LabeledContent("Amount") {
-              TextField("Your amount", text: $amount)
+              TextField("Your amount", text: $amount, prompt: fieldPrompt("Your amount"))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .accessibilityIdentifier("stackAmount")
@@ -98,7 +100,7 @@ struct StackCompoundEditor: View {
 
           Section {
             LabeledContent("Half-life") {
-              TextField("Optional", text: $halfLife)
+              TextField("Optional", text: $halfLife, prompt: fieldPrompt("Optional"))
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.trailing)
                 .accessibilityIdentifier("stackHalfLife")
@@ -108,7 +110,9 @@ struct StackCompoundEditor: View {
               Text("Hours").tag(false)
             }
             .pickerStyle(.segmented)
-            TextField("Where this value comes from", text: $halfLifeSource)
+            TextField(
+              "Where this value comes from", text: $halfLifeSource,
+              prompt: fieldPrompt("Where this value comes from"))
               .accessibilityIdentifier("stackHalfLifeSource")
           } header: {
             Text("Estimate")
@@ -119,7 +123,7 @@ struct StackCompoundEditor: View {
           }
 
           Section("Notes") {
-            TextField("Optional", text: $notes, axis: .vertical)
+            TextField("Optional", text: $notes, prompt: fieldPrompt("Optional"), axis: .vertical)
           }
 
           if let problem {
@@ -159,6 +163,11 @@ struct StackCompoundEditor: View {
       }
       .onAppear(perform: load)
     }
+  }
+
+  private func fieldPrompt(_ title: LocalizedStringKey) -> Text? {
+    guard oled else { return nil }
+    return Text(title).foregroundColor(theme.palette.text.tertiary.color)
   }
 
   private func load() {

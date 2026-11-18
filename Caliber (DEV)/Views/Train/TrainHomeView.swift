@@ -39,31 +39,50 @@ struct TrainHomeView: View {
                   .foregroundStyle(theme.palette.text.secondary.color)
                   .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(minHeight: 48, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                .glassCard(level: .base, cornerRadius: 22, padding: HeliosTokens.space(3))
               }
+              .listRowInsets(trainCardInsets)
+              .listRowBackground(Color.clear)
+              .listRowSeparator(.hidden)
               .accessibilityIdentifier("resumeWorkout")
             } else {
               startCard(last: history.first)
+                .glassCard(level: .base, cornerRadius: 22, padding: HeliosTokens.space(3))
+                .listRowInsets(trainCardInsets)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
           } header: {
             CaliberHeader("Train", identifier: "Train", referenceLayout: true)
               .caliberSectionHeader()
           }
 
-          Section("Library") {
+          Section {
             NavigationLink {
               ExerciseLibraryView()
             } label: {
               Label("Exercises", systemImage: "figure.strengthtraining.traditional")
-                .frame(minHeight: 48)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                .glassCard(level: .base, cornerRadius: 22, padding: HeliosTokens.space(3))
             }
+            .listRowInsets(trainCardInsets)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+          } header: {
+            Text("Library")
+              .textCase(nil)
+              .heliosFont(.section)
+              .foregroundStyle(theme.palette.text.primary.color)
           }
 
-          Section("History") {
+          Section {
             if history.isEmpty {
               Text("Finished workouts will appear here.")
                 .heliosFont(.callout)
                 .foregroundStyle(theme.palette.text.secondary.color)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             } else {
               ForEach(history.prefix(20)) { workout in
                 NavigationLink {
@@ -90,12 +109,20 @@ struct TrainHomeView: View {
                     }
                   }
                   .frame(minHeight: 48, alignment: .leading)
+                  .glassCard(level: .base, cornerRadius: 22, padding: HeliosTokens.space(3))
                 }
+                .listRowInsets(trainCardInsets)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
               }
             }
+          } header: {
+            Text("History")
+              .textCase(nil)
+              .heliosFont(.section)
+              .foregroundStyle(theme.palette.text.primary.color)
           }
         }
-        .listRowBackground(CaliberRowBackground())
       }
       .contentMargins(.top, 0, for: .scrollContent)
       .listSectionSpacing(12)
@@ -119,6 +146,12 @@ struct TrainHomeView: View {
         Text(message ?? "Please try again.")
       }
     }
+  }
+
+  private var trainCardInsets: EdgeInsets {
+    EdgeInsets(
+      top: HeliosTokens.space(1), leading: HeliosTokens.space(4),
+      bottom: HeliosTokens.space(1), trailing: HeliosTokens.space(4))
   }
 
   /// Look book: the session card names the last workout and lists its exercises, with

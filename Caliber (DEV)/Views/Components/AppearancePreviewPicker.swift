@@ -110,7 +110,7 @@ private struct AppearancePreviewOption: View {
     case .dark:
       AppearanceSwatch(palette: dark)
     case .oled:
-      AppearanceSwatch(palette: dark, blackCanvas: true)
+      AppearanceSwatch(palette: .darkHighContrast, blackCanvas: true)
     }
   }
 }
@@ -148,7 +148,9 @@ private struct AppearanceSwatch: View {
     }
     // The card inside draws with the previewed palette, keeping the viewer's Reduce Transparency.
     .environment(
-      \.heliosTheme, HeliosTheme(palette: palette, reduceTransparency: theme.reduceTransparency))
+      \.heliosTheme,
+      blackCanvas
+        ? .oled : HeliosTheme(palette: palette, reduceTransparency: theme.reduceTransparency))
   }
 }
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-11-16 — Today Deck, scanner, and quick workout controls
+
+- Keep Fuel, Train, and Body in the Today Deck; Stack appears only when enabled. Named page buttons and swipe paging share saved log values.
+- Keep Macro Mix score separate from logged-goal progress and open details from the existing Today card.
+- Review scanned products with source, serving, portion choices, and editable macros before logging.
+- Add a manual Start/Rest timer control to the active workout header; starting another set resets to the existing completed-set timer.
+- Preserve the previous weight and reps when adding another set.
+- Correct the Today card pager hint so it describes horizontal swipes and VoiceOver's adjustable controls accurately.
+- Verify compact/large-text scanner review in both themes; confirm offline packaged foods and consent flow on standard QA. Physical camera and direct device accessibility checks remain open.
+
+## 2026-11-16 — Train and Profile reference pass
+
+- Style the workout, Exercise Library, and History rows as inset rounded glass cards.
+- Use a large native Profile title while retaining the existing Done control.
+- Preserve workout, account, settings, nutrition-goal, and storage behavior.
+
 ## 2026-11-16 — Screenshot layout match
 
 - Restore the compact four-ring Fuel overview on Today and the short Diary summary.

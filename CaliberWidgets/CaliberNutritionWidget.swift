@@ -34,10 +34,10 @@ struct NutritionWidgetProvider: TimelineProvider {
   }
 
   private func entry(at now: Date) -> NutritionWidgetEntry {
-    let directory = FileManager.default.containerURL(
-      forSecurityApplicationGroupIdentifier: "group.CAL.Caliber-DEV.widgets")
+    let container = FileManager.default.containerURL(
+      forSecurityApplicationGroupIdentifier: NutritionWidgetSnapshotStore.appGroupIdentifier)
     let snapshot =
-      directory.flatMap { NutritionWidgetSnapshotStore(directory: $0).read() }
+      container.flatMap { NutritionWidgetSnapshotStore(appGroupContainer: $0).read() }
       ?? .privateSnapshot(at: now)
     return .init(date: now, snapshot: snapshot)
   }

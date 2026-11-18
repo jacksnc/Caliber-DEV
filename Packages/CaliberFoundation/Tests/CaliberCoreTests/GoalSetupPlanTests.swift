@@ -123,4 +123,21 @@ import Testing
     }
     #expect(NumericInputText.string(.infinity, locale: locale).isEmpty)
   }
+
+  @Test(arguments: ["en_US", "de_DE"])
+  func roundedGoalsKeepTheSavedPrecisionUntilEdited(localeID: String) throws {
+    let locale = Locale(identifier: localeID)
+    let separator = locale.decimalSeparator ?? "."
+    let saved = 2861.79998536
+    var draft = RoundedNumericDraft(saved: saved, locale: locale)
+    #expect(draft.text == "2861\(separator)8")
+    #expect(try draft.value(locale: locale) == saved)
+
+    draft.text = "2862\(separator)125"
+    #expect(try draft.value(locale: locale) == 2862.125)
+    #expect(RoundedNumericDraft(saved: 180, locale: locale).text == "180")
+    #expect(throws: QuantityError.invalidNumber) {
+      try RoundedNumericDraft(saved: .infinity, locale: locale).value(locale: locale)
+    }
+  }
 }

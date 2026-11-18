@@ -67,6 +67,7 @@ final class FoundationRuntime: ObservableObject {
       if testing {
         if ProcessInfo.processInfo.arguments.contains("--theme-graphite") { loaded.theme = .dark }
         if ProcessInfo.processInfo.arguments.contains("--theme-frost") { loaded.theme = .light }
+        if ProcessInfo.processInfo.arguments.contains("--theme-oled") { loaded.theme = .oled }
       }
     #endif
     settings = loaded
@@ -176,7 +177,7 @@ struct FoundationRootView: View {
     .environmentObject(runtime.foodLibraryPreferences)
     .defaultAppStorage(runtime.preferenceStore)
     .environment(\.caliberOLED, runtime.settings.theme == .oled)
-    .heliosThemed()
+    .heliosThemed(forcedTheme: runtime.settings.theme == .oled ? .oled : nil)
     .preferredColorScheme(runtime.colorScheme)
     .environment(\.locale, Locale(identifier: runtime.settings.localeIdentifier))
     .environment(\.calendar, runtime.settings.calendar)
@@ -216,7 +217,9 @@ struct FoundationRootView: View {
         {
           try ShowcaseUITestFixture.seed(
             in: container.mainContext, now: .now, calendar: runtime.settings.calendar,
-            activeWorkout: ProcessInfo.processInfo.arguments.contains("--showcase-workout"))
+            activeWorkout: ProcessInfo.processInfo.arguments.contains("--showcase-workout"),
+            fractionalGoals: ProcessInfo.processInfo.arguments.contains(
+              "--profile-fractional-goals"))
         }
       #endif
     } catch { failed = true }

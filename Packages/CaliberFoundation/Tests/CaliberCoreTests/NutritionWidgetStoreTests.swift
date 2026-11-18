@@ -30,3 +30,33 @@ import Testing
   try Data(repeating: 32, count: 8193).write(to: file)
   #expect(store.read() == nil)
 }
+
+@Test func widgetStoreMovesOutOfTheAppGroupRootAndClearsLegacyData() throws {
+  let container = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: container) }
+  let legacy = NutritionWidgetSnapshotStore(directory: container)
+  let store = NutritionWidgetSnapshotStore(appGroupContainer: container)
+  let snapshot = NutritionWidgetSnapshot.daily(
+    nutrition: .init(calories: 130, proteinGrams: 20, carbohydrateGrams: 6, fatGrams: 3), at: .now)
+  try legacy.write(snapshot)
+  #expect(store.read() == nil)
+  // Fixture setup should model an App Group root whose backup settings the store must not change.
+  var root = container
+  var backupSettings = URLResourceValues()
+  backupSettings.isExcludedFromBackup = false
+  try root.setResourceValues(backupSettings)
+
+  try store.write(snapshot)
+  #expect(legacy.read() == nil)
+  #expect(store.read() == snapshot)
+  #expect(
+    try root.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == false)
+  #expect(
+    try store.directory.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+      == true)
+
+  try legacy.write(snapshot)
+  try store.clear()
+  #expect(store.read() == nil)
+  #expect(legacy.read() == nil)
+}

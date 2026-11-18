@@ -1,4 +1,5 @@
 import CaliberCore
+import HeliosDesign
 import SwiftData
 import SwiftUI
 
@@ -8,6 +9,8 @@ struct ProfileView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.locale) private var locale
+  @Environment(\.heliosTheme) private var theme
+  @Environment(\.caliberOLED) private var oled
   @Environment(\.modelContext) private var modelContext
   @EnvironmentObject private var account: HostedAccountModel
   @EnvironmentObject private var runtime: FoundationRuntime
@@ -25,10 +28,10 @@ struct ProfileView: View {
   @State private var ageText = ""
   @State private var heightText = ""
   @State private var weightText = ""
-  @State private var calorieText = ""
-  @State private var proteinText = ""
-  @State private var carbohydrateText = ""
-  @State private var fatText = ""
+  @State private var calorie = RoundedNumericDraft()
+  @State private var protein = RoundedNumericDraft()
+  @State private var carbohydrate = RoundedNumericDraft()
+  @State private var fat = RoundedNumericDraft()
   @State private var activity = ActivityLevel.sedentary
   @State private var coefficient = EnergyEquationCoefficient.plusFive
   @State private var goal = EnergyGoal.maintain
@@ -153,13 +156,13 @@ struct ProfileView: View {
 
           Section {
             numericField(
-              "Calories", text: $calorieText, suffix: "kcal", identifier: "profileCalories")
+              "Calories", text: $calorie.text, suffix: "kcal", identifier: "profileCalories")
             numericField(
-              "Protein", text: $proteinText, suffix: "g", identifier: "profileProtein")
+              "Protein", text: $protein.text, suffix: "g", identifier: "profileProtein")
             numericField(
-              "Carbohydrates", text: $carbohydrateText, suffix: "g",
+              "Carbohydrates", text: $carbohydrate.text, suffix: "g",
               identifier: "profileCarbohydrates")
-            numericField("Fat", text: $fatText, suffix: "g", identifier: "profileFat")
+            numericField("Fat", text: $fat.text, suffix: "g", identifier: "profileFat")
             Button("Save Edited Goals", action: saveEditedGoals)
               .frame(minHeight: 48)
               .accessibilityIdentifier("profileSaveGoals")
@@ -174,6 +177,7 @@ struct ProfileView: View {
       }
       .caliberScreen()
       .navigationTitle("Profile")
+      .navigationBarTitleDisplayMode(.large)
       .toolbar {
         // Navigation-bar text stops growing at accessibility sizes, so there Done moves to a
         // full-width button that can grow, as Exit Demo does.
@@ -229,11 +233,19 @@ struct ProfileView: View {
   ) -> some View {
     LabeledContent(title) {
       HStack(spacing: 6) {
-        TextField(title, text: text)
-          .keyboardType(.decimalPad)
-          .multilineTextAlignment(.trailing)
-          .accessibilityIdentifier(identifier)
-        Text(suffix).foregroundStyle(.secondary)
+        TextField(
+          title, text: text,
+          prompt: oled ? Text(title).foregroundColor(theme.palette.text.tertiary.color) : nil
+        )
+        .keyboardType(.decimalPad)
+        .monospacedDigit()
+        .multilineTextAlignment(.trailing)
+        .accessibilityIdentifier(identifier)
+        if oled {
+          Text(suffix).foregroundStyle(theme.palette.text.secondary.color)
+        } else {
+          Text(suffix).foregroundStyle(.secondary)
+        }
       }
     }
   }
@@ -254,10 +266,9 @@ struct ProfileView: View {
       weeklyRatePercent =
         plan.input.weeklyWeightChangePercent > 0 ? plan.input.weeklyWeightChangePercent : 0.5
     }
-    calorieText = number(profile.dailyCalorieGoal)
-    proteinText = number(profile.proteinGoal)
-    carbohydrateText = number(profile.carbGoal)
-    fatText = number(profile.fatGoal)
+    showGoals(
+      calories: profile.dailyCalorieGoal, protein: profile.proteinGoal,
+      carbohydrates: profile.carbGoal, fat: profile.fatGoal)
   }
 
   private func calculateAndSave() {
@@ -288,10 +299,11 @@ struct ProfileView: View {
   private func saveEditedGoals() {
     do {
       let body = try bodyValues(requireAge: currentSetup != nil)
-      let calories = try positive(calorieText)
-      let protein = try nonnegative(proteinText)
-      let carbohydrates = try nonnegative(carbohydrateText)
-      let fat = try nonnegative(fatText)
+      let calories = try calorie.value(locale: locale)
+      guard calories > 0 else { throw EnergyTargetError.invalidMeasurement }
+      let protein = try self.protein.value(locale: locale)
+      let carbohydrates = try carbohydrate.value(locale: locale)
+      let fat = try self.fat.value(locale: locale)
       try EnergyTargetCalculator.validateManualTarget(
         calories: calories, coefficient: coefficient)
       let bmi = body.weightKilograms / pow(body.heightCentimeters / 100, 2)
@@ -325,10 +337,7 @@ struct ProfileView: View {
         editedTargets: GoalMacroTargets(
           calories: calories, protein: protein, carbohydrates: carbohydrates, fat: fat))
       try GoalSetupEditor.save(plan, replacing: profiles.first, in: modelContext)
-      calorieText = number(calories)
-      proteinText = number(protein)
-      carbohydrateText = number(carbohydrates)
-      fatText = number(fat)
+      showGoals(calories: calories, protein: protein, carbohydrates: carbohydrates, fat: fat)
       return
     }
     let profile: UserProfile
@@ -350,10 +359,16 @@ struct ProfileView: View {
     profile.carbGoal = carbohydrates
     profile.fatGoal = fat
     try modelContext.save()
-    calorieText = number(calories)
-    proteinText = number(protein)
-    carbohydrateText = number(carbohydrates)
-    fatText = number(fat)
+    showGoals(calories: calories, protein: protein, carbohydrates: carbohydrates, fat: fat)
+  }
+
+  private func showGoals(
+    calories: Double, protein: Double, carbohydrates: Double, fat: Double
+  ) {
+    calorie = RoundedNumericDraft(saved: calories, locale: locale)
+    self.protein = RoundedNumericDraft(saved: protein, locale: locale)
+    carbohydrate = RoundedNumericDraft(saved: carbohydrates, locale: locale)
+    self.fat = RoundedNumericDraft(saved: fat, locale: locale)
   }
 
   private func bodyValues(requireAge: Bool) throws -> BodyValues {
@@ -381,10 +396,6 @@ struct ProfileView: View {
     let value = try QuantityParsing.nonnegative(text, locale: locale)
     guard value > 0 else { throw EnergyTargetError.invalidMeasurement }
     return value
-  }
-
-  private func nonnegative(_ text: String) throws -> Double {
-    try QuantityParsing.nonnegative(text, locale: locale)
   }
 
   private func number(_ value: Double) -> String {

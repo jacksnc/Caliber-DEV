@@ -3,6 +3,36 @@ import SwiftData
 
 /// Links identify primary sources; they do not grant menu redistribution rights.
 enum RestaurantSourceDirectory {
+  /// The directory lists chain names only. Menu data has its own review and importer.
+  static let names: [String] = {
+    guard let url = Bundle.main.url(forResource: "RestaurantDirectory", withExtension: "json"),
+      let data = try? Data(contentsOf: url),
+      let names = try? JSONDecoder().decode([String].self, from: data)
+    else { return [] }
+    return names.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+  }()
+
+  /// Match the directory spelling to the existing sample or personal menu.
+  static func nameKey(_ name: String) -> String {
+    switch FoodSearchText.normalized(name) {
+    case "chipotle mexican grill": "chipotle"
+    case "chickfila": "chick fil a"
+    case "longhorn": "longhorn steakhouse"
+    default: FoodSearchText.normalized(name)
+    }
+  }
+
+  static func matches(_ name: String, query: String) -> Bool {
+    let searchable =
+      switch nameKey(name) {
+      case "chipotle": "Chipotle Mexican Grill"
+      case "chick fil a": "Chick-fil-A Chickfila"
+      case "longhorn steakhouse": "LongHorn Steakhouse"
+      default: name
+      }
+    return FoodSearchText.matches(searchable, query: query)
+  }
+
   static func nutritionURL(for name: String) -> URL? {
     switch FoodSearchText.normalized(name) {
     case "chipotle": URL(string: "https://www.chipotle.com/nutrition-calculator")

@@ -55,6 +55,14 @@ final class BarcodeLookupCoordinator: ObservableObject {
   static func configured(runtime: FoundationRuntime) async -> BarcodeLookupCoordinator {
     #if DEBUG
       if runtime.testing && ProcessInfo.processInfo.arguments.contains("--barcode-fixture") {
+        // The scanner-sheet fixture is fictional local data, so it should not exercise the
+        // online-permission path. Consent behavior is covered by the barcode lookup UI tests.
+        if ProcessInfo.processInfo.arguments.contains("--scanner-result-fixture") {
+          let fixture = FixtureBarcodeService()
+          return BarcodeLookupCoordinator(
+            service: DisabledBarcodeService(), isConfigured: false,
+            preferences: runtime.preferenceStore, offlineService: fixture)
+        }
         return BarcodeLookupCoordinator(
           service: FixtureBarcodeService(), isConfigured: true, preferences: runtime.preferenceStore
         )

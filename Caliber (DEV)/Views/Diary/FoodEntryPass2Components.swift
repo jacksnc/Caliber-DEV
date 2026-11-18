@@ -402,12 +402,21 @@ struct FoodEntryPass2HubCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: HeliosTokens.space(3)) {
-      contextHeader
       if let onSelectMeal {
-        mealDestinationGrid(onSelectMeal: onSelectMeal)
+        Picker(
+          "Select a Meal",
+          selection: Binding(
+            get: { mealType }, set: onSelectMeal
+          )
+        ) {
+          ForEach(MealType.allCases) { meal in
+            Text(meal.displayName).tag(meal)
+          }
+        }
+        .frame(minHeight: 48)
       }
-      captureGrid
       libraryGrid
+      captureGrid
     }
   }
 
@@ -501,7 +510,7 @@ struct FoodEntryPass2HubCard: View {
   private var captureGrid: some View {
     let columns = Array(
       repeating: GridItem(.flexible(), spacing: HeliosTokens.space(2), alignment: .top),
-      count: typeSize >= .xxxLarge ? 1 : 2
+      count: typeSize.isAccessibilitySize ? 1 : (typeSize >= .xLarge ? 2 : 4)
     )
     return LazyVGrid(columns: columns, spacing: HeliosTokens.space(2)) {
       shortcutTile(

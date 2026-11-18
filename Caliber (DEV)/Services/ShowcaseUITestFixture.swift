@@ -8,13 +8,17 @@
   @MainActor enum ShowcaseUITestFixture {
     /// `activeWorkout` adds a session in progress, for the workout screen's screenshot.
     static func seed(
-      in context: ModelContext, now: Date, calendar: Calendar, activeWorkout: Bool = false
+      in context: ModelContext, now: Date, calendar: Calendar, activeWorkout: Bool = false,
+      fractionalGoals: Bool = false
     ) throws {
       guard try context.fetchCount(FetchDescriptor<UserProfile>()) == 0 else { return }
       context.insert(
         UserProfile(
           heightInInches: 70, startingWeight: 184, activityLevel: .moderatelyActive,
-          dailyCalorieGoal: 2350, proteinGoal: 180, carbGoal: 240, fatGoal: 70))
+          dailyCalorieGoal: fractionalGoals ? 2861.79998536 : 2350,
+          proteinGoal: fractionalGoals ? 159.66451424 : 180,
+          carbGoal: fractionalGoals ? 412.69548283 : 240,
+          fatGoal: fractionalGoals ? 63.59555523 : 70))
 
       // Today's meals add up to 1,462 kcal · 142 g protein · 118 g carbs · 52 g fat.
       let meals: [(String, MealType, Double, Double, Double, Double)] = [

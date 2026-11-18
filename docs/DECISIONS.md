@@ -28,6 +28,23 @@ claims, change seasonal dates, hide user data behind a new toggle, add new
 widget payloads, or redesign food math/storage. Record evidence in
 `parallel/final-visual-pass/SESSION.md`.
 
+## V220 — Train cards and Profile hierarchy follow the supplied screens (2026-11-16)
+
+Use inset rounded glass surfaces for Train's repeat/resume, Exercise Library and
+History rows. Keep all existing workout actions and persisted records unchanged.
+Show Profile's title in the large native navigation style while preserving Done,
+account, settings and goal editing. This is presentation-only; no migration or
+health calculation changes.
+
+## V221 — Rest timing and scanner-result QA (2026-11-16)
+
+Keep manual rest timing ephemeral: the user can start/restart an elapsed interval,
+and completing a set returns the display to the existing completed-set timer.
+Do not add rest records or a schema migration for this shortcut. A new set keeps
+the previous set's targets. Use a fictional local barcode mock only in the
+scanner-sheet UI-test route; the ordinary provider fixture continues to require
+its explicit online permission.
+
 ## Beta regression and fixture CI ownership — 2026-11-02
 
 Integrate the reviewed QA patch into the release branch while preserving the

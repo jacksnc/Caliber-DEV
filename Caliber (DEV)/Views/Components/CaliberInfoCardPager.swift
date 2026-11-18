@@ -42,7 +42,9 @@ struct CaliberInfoCardPager<Page: CaliberInfoCardPage, Panel: View>: View {
         .simultaneousGesture(swipe)
         .accessibilityElement(children: .combine)
         .accessibilityValue(Text(position(for: selection)))
-        .accessibilityHint(Text("Swipe up or down to change page"))
+        .accessibilityHint(
+          Text("Swipe left or right. With VoiceOver, swipe up or down or use Previous and Next.")
+        )
         .accessibilityAdjustableAction { direction in
           switch direction {
           case .increment: step(1)

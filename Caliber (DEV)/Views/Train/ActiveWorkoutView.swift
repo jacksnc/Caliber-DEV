@@ -17,6 +17,9 @@ struct ActiveWorkoutView: View {
   @State private var showingRename = false
   @State private var draftName = ""
   @State private var message: String?
+  /// The manually started rest timer is temporary UI state; the saved workout remains
+  /// the source of truth for completed sets and their timestamps.
+  @State private var manualRestStartedAt: Date?
   @State private var expandedExerciseID: UUID?
   @State private var hasChosenExpansion = false
   @State private var showsSetOptions = false
@@ -69,14 +72,24 @@ struct ActiveWorkoutView: View {
               .buttonStyle(.plain)
               .accessibilityLabel("Rename workout")
               .accessibilityIdentifier("renameWorkout")
-              if let rest = restSince(now: context.date) {
-                Label("Rest \(rest)", systemImage: "timer")
-                  .heliosFont(.footnote)
-                  .padding(.horizontal, HeliosTokens.space(3))
-                  .frame(minHeight: 36)
-                  .background { GlassBackground(level: .raised, cornerRadius: 18) }
-                  .accessibilityLabel("Rest \(rest)")
+              Button {
+                manualRestStartedAt = context.date
+              } label: {
+                Label(
+                  restSince(now: context.date).map { "Rest \($0)" } ?? "Start Rest",
+                  systemImage: "timer"
+                )
+                .heliosFont(.footnote)
+                .padding(.horizontal, HeliosTokens.space(3))
+                .frame(minHeight: 44)
+                .background { GlassBackground(level: .raised, cornerRadius: 22) }
               }
+              .buttonStyle(.plain)
+              .accessibilityLabel(
+                restSince(now: context.date).map { "Rest timer, \($0)" } ?? "Start rest timer"
+              )
+              .accessibilityHint("Starts or restarts the elapsed rest timer")
+              .accessibilityIdentifier("startRestTimer")
             }
           }
           .caliberSectionHeader()
@@ -114,6 +127,7 @@ struct ActiveWorkoutView: View {
     .contentMargins(.top, 0, for: .scrollContent)
     .listSectionSpacing(12)
     .caliberScreen()
+    .onChange(of: latestCompletedSetAt) { _, _ in manualRestStartedAt = nil }
     .scrollDismissesKeyboard(.interactively)
     // The workout name is the header below; the bar keeps only its buttons.
     .compactNavigationTitle("Active Workout", hidesBar: false)
@@ -220,12 +234,17 @@ struct ActiveWorkoutView: View {
     return String(format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
   }
 
-  /// Time since the last completed set, shown for ten minutes after it.
+  /// A manual timer runs until the next set is completed. Otherwise, the most recent
+  /// completed set supplies an automatic ten-minute rest timer.
   private func restSince(now: Date) -> String? {
-    guard let last = workout.completedSets.compactMap(\.completedAt).max() else { return nil }
+    guard let last = manualRestStartedAt ?? latestCompletedSetAt else { return nil }
     let seconds = Int(now.timeIntervalSince(last))
-    guard seconds >= 0, seconds < 600 else { return nil }
+    guard seconds >= 0, manualRestStartedAt != nil || seconds < 600 else { return nil }
     return String(format: "%d:%02d", seconds / 60, seconds % 60)
+  }
+
+  private var latestCompletedSetAt: Date? {
+    workout.completedSets.compactMap(\.completedAt).max()
   }
 
   /// A blank name keeps the current one.
@@ -377,6 +396,7 @@ struct ActiveWorkoutView: View {
           } label: {
             Label("Add Set", systemImage: "plus").frame(minHeight: 48)
           }
+          .accessibilityHint("Adds a set using the previous set's weight and reps")
           Spacer()
           Button {
             showsSetOptions.toggle()
@@ -664,19 +684,19 @@ private struct ExercisePickerView: View {
   var body: some View {
     NavigationStack {
       List {
-        if filtered.isEmpty {
-          Button {
-            showingCustomExercise = true
-          } label: {
-            Label(
-              String(localized: "Create Custom Exercise", table: "CustomExercises"),
-              systemImage: "plus"
-            )
-            .frame(minHeight: 48)
+        Button {
+          showingCustomExercise = true
+        } label: {
+          Label {
+            Text("Add Exercise Manually", tableName: "CustomExercises")
+              .fixedSize(horizontal: false, vertical: true)
+          } icon: {
+            Image(systemName: "plus")
           }
-          .accessibilityIdentifier("pickerCreateMissingExercise")
-          .listRowBackground(CaliberRowBackground())
+          .frame(minHeight: 48)
         }
+        .accessibilityIdentifier("pickerAddExerciseManually")
+        .listRowBackground(CaliberRowBackground())
         ForEach(filtered) { exercise in
           Button {
             onSelect(exercise)
@@ -704,9 +724,9 @@ private struct ExercisePickerView: View {
           Button {
             showingCustomExercise = true
           } label: {
-            Label(
-              String(localized: "Create Exercise", table: "CustomExercises"), systemImage: "plus")
+            Text("Manual", tableName: "CustomExercises")
           }
+          .accessibilityLabel(Text("Add Exercise Manually", tableName: "CustomExercises"))
           .accessibilityIdentifier("pickerCreateExercise")
         }
       }

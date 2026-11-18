@@ -77,6 +77,11 @@ Both were inspected on November 1, 2026.
 
 ## Next usable delivery
 
+The iPhone beta can browse all 200 chain names as a directory. The bundled
+`RestaurantDirectory.json` contains only the names from the `name` column of
+the inventory. It includes no imported menus, nutrient values, servings, links,
+images, or menu modifiers. A directory listing can start a personal menu.
+
 Start with Chipotle and LongHorn. Supply one exact official document/version per
 chain, row/page references, explicit inclusion of sides/dips, preserved decimals,
 and a documented rights review. Independently verify the rows, then adapt a

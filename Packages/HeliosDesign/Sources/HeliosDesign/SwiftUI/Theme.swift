@@ -9,6 +9,9 @@ extension RGBA {
 
 /// The palette in force plus the accessibility settings that change how glass is drawn.
 public struct HeliosTheme: Equatable {
+    /// Opaque, higher contrast controls over Caliber's true black canvas.
+    public static let oled = HeliosTheme(palette: .darkHighContrast, reduceTransparency: true)
+
     public var palette: HeliosPalette
     /// Reduce Transparency: draw opaque surfaces instead of blurred glass.
     public var reduceTransparency: Bool
@@ -31,6 +34,7 @@ extension EnvironmentValues {
 }
 
 private struct HeliosThemeResolver: ViewModifier {
+    let forcedTheme: HeliosTheme?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -38,7 +42,7 @@ private struct HeliosThemeResolver: ViewModifier {
     func body(content: Content) -> some View {
         content.environment(
             \.heliosTheme,
-            HeliosTheme(
+            forcedTheme ?? HeliosTheme(
                 palette: .palette(dark: colorScheme == .dark, increasedContrast: contrast == .increased),
                 reduceTransparency: reduceTransparency
             )
@@ -49,8 +53,8 @@ private struct HeliosThemeResolver: ViewModifier {
 extension View {
     /// Resolves the Helios palette from the colour scheme, Increase Contrast and Reduce Transparency, and hands it to
     /// every descendant. Apply once at the root, below any `.preferredColorScheme`.
-    public func heliosThemed() -> some View {
-        modifier(HeliosThemeResolver())
+    public func heliosThemed(forcedTheme: HeliosTheme? = nil) -> some View {
+        modifier(HeliosThemeResolver(forcedTheme: forcedTheme))
     }
 }
 

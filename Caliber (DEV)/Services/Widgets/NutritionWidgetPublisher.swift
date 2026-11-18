@@ -1,4 +1,5 @@
 import CaliberCore
+import OSLog
 import SwiftData
 import SwiftUI
 
@@ -8,6 +9,8 @@ import SwiftUI
 
 /// No app database is exposed to the extension. Only an explicitly enabled daily cache is shared.
 struct NutritionWidgetPublisher: View {
+  private static let logger = Logger(subsystem: "Caliber", category: "NutritionWidget")
+
   @EnvironmentObject private var runtime: FoundationRuntime
   @Environment(\.modelContext) private var context
   @Environment(\.scenePhase) private var phase
@@ -38,21 +41,24 @@ struct NutritionWidgetPublisher: View {
   }
 
   private func publish(revokingGoals: Bool = false) {
-    let directory: URL?
+    let store: NutritionWidgetSnapshotStore
     if runtime.testing {
-      directory = FileManager.default.temporaryDirectory.appendingPathComponent("CaliberWidgetQA")
+      store = NutritionWidgetSnapshotStore(
+        directory: FileManager.default.temporaryDirectory.appendingPathComponent("CaliberWidgetQA"))
     } else {
-      directory = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.CAL.Caliber-DEV.widgets")
+      guard
+        let container = FileManager.default.containerURL(
+          forSecurityApplicationGroupIdentifier: NutritionWidgetSnapshotStore.appGroupIdentifier)
+      else { return }
+      store = NutritionWidgetSnapshotStore(appGroupContainer: container)
     }
-    guard let directory else { return }
-    let store = NutritionWidgetSnapshotStore(directory: directory)
     guard sharesNutrition, !runtime.settings.hideNumbers, !runtime.isDemoMode else {
       clear(store)
       return
     }
-    // A successful save triggers another attempt. Never export a partially edited form.
-    guard !context.hasChanges else {
+    // Defer writes while iOS is locking or backgrounding Caliber. A save or
+    // the next foreground transition can retry without interrupting the user.
+    guard phase == .active, !context.hasChanges else {
       if !sharesMacroGoals, revokingGoals || store.read()?.macroGoals != nil {
         clear(store)
       }
@@ -96,7 +102,7 @@ struct NutritionWidgetPublisher: View {
       try? store.clear()
       lastSnapshot = nil
       reload()
-      runtime.message = "Could not refresh widget data. Open Caliber to try again."
+      logFailure("refresh", error)
     }
   }
 
@@ -106,8 +112,14 @@ struct NutritionWidgetPublisher: View {
       lastSnapshot = nil
       reload()
     } catch {
-      runtime.message = "Could not remove widget data. Open Caliber to try again."
+      logFailure("cache removal", error)
     }
+  }
+
+  private func logFailure(_ operation: String, _ error: Error) {
+    let code = (error as NSError).code
+    Self.logger.error(
+      "Widget \(operation, privacy: .public) failed (code \(code, privacy: .public)).")
   }
 
   private func reload() {

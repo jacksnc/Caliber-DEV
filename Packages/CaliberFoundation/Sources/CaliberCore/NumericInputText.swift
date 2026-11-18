@@ -28,3 +28,34 @@ public enum NumericInputText {
     return decimal.replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
   }
 }
+
+/// Shows a compact saved value while retaining the full value until the field changes.
+public struct RoundedNumericDraft: Equatable, Sendable {
+  private var savedValue: Double?
+  public var text: String {
+    didSet {
+      if text != oldValue { savedValue = nil }
+    }
+  }
+
+  public init() { text = "" }
+
+  public init(saved value: Double, locale: Locale) {
+    guard value.isFinite, value >= 0 else {
+      self.init()
+      return
+    }
+    self.init()
+    // QuantityParsing accepts ASCII digits and the active locale's decimal separator.
+    let decimal = value.formatted(
+      .number.locale(Locale(identifier: "en_US_POSIX"))
+        .grouping(.never).precision(.fractionLength(0...1)))
+    text = decimal.replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
+    savedValue = value
+  }
+
+  public func value(locale: Locale) throws -> Double {
+    if let savedValue { return savedValue }
+    return try QuantityParsing.nonnegative(text, locale: locale)
+  }
+}

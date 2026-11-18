@@ -158,12 +158,13 @@ struct FoodSearchView: View {
       .listRowBackground(FoodEntryV2RowBackground())
     }
     .caliberScreen()
-    .navigationTitle("Search Foods")
+    .navigationTitle(selectedMealType.displayName)
+    .navigationBarTitleDisplayMode(.inline)
     .toolbar(.visible, for: .navigationBar)
     .accessibilityIdentifier("foodSearchScreen")
     .searchable(
       text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
-      prompt: "Search"
+      prompt: "Search foods, brands, flavors…"
     )
     .navigationDestination(item: $activeRoute) { route in
       destinationView(for: route)

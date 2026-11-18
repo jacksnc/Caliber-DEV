@@ -8,19 +8,19 @@ import SwiftUI
 /// and, when Stack is on, the next dose. Logging starts from the floating + button.
 struct TodayFoundationView: View {
   @EnvironmentObject private var runtime: FoundationRuntime
+  @EnvironmentObject private var stack: StackRuntime
   @Query(sort: \DiaryEntry.date) private var diary: [DiaryEntry]
   @Query private var profiles: [UserProfile]
   @Query(sort: \TrainingWorkout.startedAt, order: .reverse) private var workouts: [TrainingWorkout]
   @Query(sort: \WeightEntry.date) private var weights: [WeightEntry]
   @Environment(\.heliosTheme) private var theme
-  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.calendar) private var calendar
-  /// The narrowest a paired tile may be, card padding included; it grows with text size.
-  @ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 136
+  @State private var mealToLog: MealType?
   /// The day shown. Refreshed at midnight and when the app returns, so an app left open
   /// overnight does not keep showing yesterday.
   @State private var day = Date.now
+  @State private var deckPage = TodayDeckPage.fuel
   private var today: [DiaryEntry] {
     diary.filter { calendar.isDate($0.date, inSameDayAs: day) }
   }
@@ -33,9 +33,12 @@ struct TodayFoundationView: View {
             "Today", identifier: "Today",
             overline: Text(day, format: .dateTime.weekday(.wide).month(.wide).day()),
             referenceLayout: true)
-          TodayFuelCard(entries: today, profile: profiles.first)
-          TodayTrainCard(workouts: workouts)
-          tiles
+          weekStrip
+          TodayDeck(
+            entries: today, profile: profiles.first, workouts: workouts,
+            weights: weights, includesStack: stack.isEnabled, selection: $deckPage
+          )
+          mealRows
           demoCard
         }
         .padding(.horizontal, HeliosTokens.space(4))
@@ -45,6 +48,12 @@ struct TodayFoundationView: View {
       .caliberScreen()
       .compactNavigationTitle("Today")
       .profileAvatar()
+      .sheet(item: $mealToLog) { meal in
+        NavigationStack { FoodSearchView(mealType: meal, date: day) }
+      }
+    }
+    .onChange(of: stack.isEnabled) { _, enabled in
+      if !enabled && deckPage == .stack { deckPage = .fuel }
     }
     .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
       day = .now
@@ -57,28 +66,52 @@ struct TodayFoundationView: View {
     }
   }
 
-  /// Two small tiles side by side while each gets at least `tileWidth`; otherwise, and
-  /// always at accessibility text sizes, stacked.
-  @ViewBuilder private var tiles: some View {
-    if typeSize.isAccessibilitySize {
-      stackedTiles
-    } else {
-      // The paired variant reports `tileWidth` per tile as its ideal width, so it is chosen
-      // only when two of those fit; text then wraps inside the real width.
-      ViewThatFits(in: .horizontal) {
-        HStack(alignment: .top, spacing: HeliosTokens.space(3)) {
-          TodayWeightTile(entries: weights, idealWidth: tileWidth)
-          TodayDoseTile(idealWidth: tileWidth)
+  private var weekStrip: some View {
+    let start = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
+    return HStack(spacing: 8) {
+      ForEach(0..<7) { offset in
+        if let date = calendar.date(byAdding: .day, value: offset, to: start) {
+          let logged = diary.contains { calendar.isDate($0.date, inSameDayAs: date) }
+          let current = calendar.isDate(date, inSameDayAs: day)
+          VStack(spacing: 8) {
+            Text(date, format: .dateTime.weekday(.narrow)).font(.caption)
+            Image(systemName: logged ? "checkmark.circle.fill" : "circle")
+              .font(.title3)
+              .foregroundStyle(
+                current || logged
+                  ? theme.palette.accent.base.color : theme.palette.text.secondary.color)
+          }
+          .frame(maxWidth: .infinity, minHeight: 48)
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).month().day()))
+          .accessibilityValue(logged ? "Food logged" : "No food logged")
+          .accessibilityAddTraits(current ? .isSelected : [])
         }
-        stackedTiles
       }
     }
   }
 
-  private var stackedTiles: some View {
-    VStack(spacing: HeliosTokens.space(3)) {
-      TodayWeightTile(entries: weights)
-      TodayDoseTile()
+  private var mealRows: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Text("Meals").font(.title3.weight(.semibold))
+      ForEach(MealType.allCases) { meal in
+        Button {
+          mealToLog = meal
+        } label: {
+          HStack(spacing: 12) {
+            Image(systemName: FoodEntryPass2ContextFormatter.mealSymbol(for: meal))
+              .foregroundStyle(theme.palette.accent.base.color)
+            Text(meal.displayName).heliosFont(.bodyStrong)
+            Spacer()
+            Text("Log").foregroundStyle(theme.palette.accent.base.color)
+          }
+          .padding(16)
+          .frame(minHeight: 64)
+          .background { GlassBackground(level: .base, cornerRadius: 16) }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Log food to \(meal.displayName)")
+      }
     }
   }
 
@@ -102,6 +135,55 @@ struct TodayFoundationView: View {
         .foregroundStyle(theme.palette.text.secondary.color)
     }
     .v2Surface()
+  }
+}
+
+/// A single Today card deck for the domains already represented on the dashboard.
+/// It only rearranges existing saved-data views; the details and calculations remain
+/// owned by their current screens.
+private enum TodayDeckPage: String, CaliberInfoCardPage, CaseIterable {
+  case fuel, train, body, stack
+
+  var id: String { rawValue }
+
+  var pageTitle: String {
+    switch self {
+    case .fuel: String(localized: "Fuel")
+    case .train: String(localized: "Train")
+    case .body: String(localized: "Body")
+    case .stack: String(localized: "Stack")
+    }
+  }
+}
+
+private struct TodayDeck: View {
+  let entries: [DiaryEntry]
+  let profile: UserProfile?
+  let workouts: [TrainingWorkout]
+  let weights: [WeightEntry]
+  let includesStack: Bool
+  @Binding var selection: TodayDeckPage
+
+  private var pages: [TodayDeckPage] {
+    includesStack ? TodayDeckPage.allCases : TodayDeckPage.allCases.filter { $0 != .stack }
+  }
+
+  var body: some View {
+    CaliberInfoCardPager(
+      pages: pages, selection: $selection, identifier: "todayDeck",
+      cardName: String(localized: "Today's overview")
+    ) { page in
+      switch page {
+      case .fuel:
+        TodayFuelCard(entries: entries, profile: profile)
+      case .train:
+        TodayTrainCard(workouts: workouts)
+      case .body:
+        TodayWeightTile(entries: weights)
+      case .stack:
+        TodayDoseTile()
+      }
+    }
   }
 }
 
@@ -199,15 +281,14 @@ private struct TodayFuelCard: View {
     let energy = rows[0]
     VStack(alignment: .leading, spacing: HeliosTokens.space(3)) {
       header(hasGoal: energy.goal != nil)
-      if typeSize.isAccessibilitySize {
-        stackedOverview(rows, energy: energy)
-      } else {
-        ViewThatFits(in: .horizontal) {
-          HStack(alignment: .center, spacing: HeliosTokens.space(3)) {
-            overviewRing(rows, energy: energy, diameter: 168)
-            overviewLegend(rows, inline: true)
-          }
-          stackedOverview(rows, energy: energy)
+      balanceCard(energy, metric: .calories)
+      LazyVGrid(
+        columns: Array(
+          repeating: GridItem(.flexible()), count: typeSize.isAccessibilitySize ? 1 : 3),
+        spacing: 16
+      ) {
+        ForEach(Array(TodayFuelPage.allCases.dropFirst()), id: \.self) { metric in
+          balanceCard(row(metric, totals: totals), metric: metric)
         }
       }
       if entries.isEmpty { emptyDay }
@@ -216,6 +297,38 @@ private struct TodayFuelCard: View {
     .v2Surface(level: .overlay)
     .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { goalTime = $0 }
     .sheet(isPresented: $showsDetails) { details }
+  }
+
+  private func balanceCard(_ row: Row, metric: TodayFuelPage) -> some View {
+    Button {
+      openDetails(metric)
+    } label: {
+      VStack(alignment: .leading, spacing: 10) {
+        Text(row.title).heliosFont(.bodyStrong)
+        Text("\(number(row.eaten, digits: 0)) \(row.unit)")
+          .heliosFont(.bodyStrong)
+          .monospacedDigit()
+        if let goal = row.goal {
+          Text("of \(number(goal, digits: 0)) · \(tabBalance(row))")
+            .heliosFont(.caption)
+            .foregroundStyle(theme.palette.text.secondary.color)
+          ProgressView(value: min(max(row.eaten / goal, 0), 1))
+            .tint(row.color)
+        }
+      }
+      .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+      .padding(12)
+      .background { GlassBackground(level: .base, cornerRadius: 16) }
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier(
+      metric == .calories ? "todayFuelOverview" : "todayFuelOverview-\(metric.rawValue)")
+  }
+
+  private func tabBalance(_ row: Row) -> String {
+    guard let goal = row.goal else { return "" }
+    let remaining = goal - row.eaten
+    return "\(number(abs(remaining), digits: 0)) \(row.unit) \(remaining < 0 ? "above" : "left")"
   }
 
   private func openDetails(_ metric: TodayFuelPage) {
@@ -390,6 +503,7 @@ private struct TodayFuelCard: View {
       openDetails(.calories)
     } label: {
       Text("Fuel").heliosFont(.bodyStrong)
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
     }
