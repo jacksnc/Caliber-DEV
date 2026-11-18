@@ -1,5 +1,14 @@
 # Decisions — Phase 0, 2026-10-07
 
+## Reference-refresh follow-up — 2026-11-18
+
+The owner's newer Today and food-entry references supersede the November 16
+week-strip exclusion. Show saved-log day indicators, meal shortcuts and macro
+bars; retain the existing editable review and privacy gates. Keep the food
+logging date visible below the meal selector and capture it when opening a
+Today editor, independently of the dashboard's midnight refresh. Use adaptive
+icon-over-title capture tiles and a 48-point meal menu target.
+
 ## Screenshot layout on the Macro Mix branch — 2026-11-16
 
 Treat the four owner-supplied images as the visual reference. Preserve the

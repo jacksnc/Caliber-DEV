@@ -416,12 +416,13 @@ final class FoodEntryPass2UITests: XCTestCase {
     XCTAssertTrue(summary.waitForExistence(timeout: 5))
     XCTAssertTrue(summary.label.contains("Breakfast"))
 
-    let dinnerPill = app.buttons["foodEntryMeal-dinner"]
+    let dinnerPill = app.buttons["foodEntryMealPicker"]
     XCTAssertTrue(dinnerPill.waitForExistence(timeout: 5))
     XCTAssertGreaterThanOrEqual(dinnerPill.frame.height, 47.5)
     XCTAssertGreaterThanOrEqual(app.buttons["openBarcode"].frame.height, 47.5)
     XCTAssertGreaterThanOrEqual(app.buttons["foodEntryOpenMyFoods"].frame.height, 47.5)
     dinnerPill.tap()
+    app.buttons["Dinner"].firstMatch.tap()
     XCTAssertTrue(summary.label.contains("Dinner"))
 
     let search = app.searchFields.firstMatch

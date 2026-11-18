@@ -65,9 +65,9 @@ final class TodayInfoCardPagerUITests: XCTestCase {
     let app = launch()
     let overview = app.buttons["todayFuelOverview"]
     XCTAssertTrue(overview.waitForExistence(timeout: 5))
-    XCTAssertTrue(overview.label.contains("888"))
+    XCTAssertTrue((overview.value as? String)?.contains("888") == true)
     XCTAssertTrue(
-      app.buttons["todayFuelOverview-protein"].value as? String == "142 g eaten, 180 g goal")
+      app.buttons["todayFuelOverview-protein"].value as? String == "38 grams of protein left today")
     let attachment = XCTAttachment(screenshot: app.screenshot())
     attachment.name = "Frost Today compact Fuel overview"
     attachment.lifetime = .keepAlways
@@ -115,6 +115,7 @@ final class TodayInfoCardPagerUITests: XCTestCase {
 
     // The other Today actions are still there.
     app.buttons["todayFuelDetailsDone"].tap()
+    app.buttons["todayDeck-page-train"].tap()
     XCTAssertTrue(app.buttons["todayStartWorkout"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["openDemo"].exists)
   }

@@ -179,9 +179,10 @@ final class ResponsiveLayoutUITests: XCTestCase {
     let add = app.buttons["diaryAdd-breakfast"]
     reveal(add, app: app)
     add.tap()
-    let dinner = app.buttons["foodEntryMeal-dinner"]
+    let dinner = app.buttons["foodEntryMealPicker"]
     reveal(dinner, app: app)
     dinner.tap()
+    app.buttons["Dinner"].firstMatch.tap()
     let context = app.staticTexts["foodEntryContextSummary"].label
     XCTAssertTrue(context.contains("Dinner"))
     let search = app.searchFields.firstMatch

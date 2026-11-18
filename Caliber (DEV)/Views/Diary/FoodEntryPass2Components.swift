@@ -403,18 +403,28 @@ struct FoodEntryPass2HubCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: HeliosTokens.space(3)) {
       if let onSelectMeal {
-        Picker(
-          "Select a Meal",
-          selection: Binding(
-            get: { mealType }, set: onSelectMeal
-          )
-        ) {
+        Menu {
           ForEach(MealType.allCases) { meal in
-            Text(meal.displayName).tag(meal)
+            Button(meal.displayName) { onSelectMeal(meal) }
           }
+        } label: {
+          HStack {
+            Text("Select a Meal")
+              .foregroundStyle(theme.palette.text.primary.color)
+            Spacer(minLength: 8)
+            Text(mealType.displayName)
+            Image(systemName: "chevron.up.chevron.down").accessibilityHidden(true)
+          }
+          .frame(maxWidth: .infinity, minHeight: 48)
+          .contentShape(Rectangle())
         }
-        .frame(minHeight: 48)
+        .accessibilityIdentifier("foodEntryMealPicker")
       }
+      FoodEntryV2DateBadge(date: date)
+      Text(contextText)
+        .heliosFont(.caption)
+        .foregroundStyle(theme.palette.text.secondary.color)
+        .accessibilityIdentifier("foodEntryContextSummary")
       libraryGrid
       captureGrid
     }
@@ -508,10 +518,13 @@ struct FoodEntryPass2HubCard: View {
   }
 
   private var captureGrid: some View {
-    let columns = Array(
-      repeating: GridItem(.flexible(), spacing: HeliosTokens.space(2), alignment: .top),
-      count: typeSize.isAccessibilitySize ? 1 : (typeSize >= .xLarge ? 2 : 4)
-    )
+    let columns =
+      typeSize < .xLarge
+      ? [GridItem(.adaptive(minimum: 72), spacing: HeliosTokens.space(2), alignment: .top)]
+      : Array(
+        repeating: GridItem(.flexible(), spacing: HeliosTokens.space(2), alignment: .top),
+        count: typeSize.isAccessibilitySize ? 1 : 2
+      )
     return LazyVGrid(columns: columns, spacing: HeliosTokens.space(2)) {
       shortcutTile(
         title: "Barcode",
@@ -589,19 +602,19 @@ struct FoodEntryPass2HubCard: View {
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      HStack(spacing: HeliosTokens.space(2)) {
+      VStack(spacing: HeliosTokens.space(2)) {
         Image(systemName: symbol)
           .foregroundStyle(theme.palette.accent.base.color)
           .accessibilityHidden(true)
         Text(title)
-          .heliosFont(.bodyStrong)
+          .heliosFont(.caption)
           .foregroundStyle(theme.palette.text.primary.color)
           .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading)
+          .frame(maxWidth: .infinity, alignment: .center)
       }
-      .padding(.horizontal, HeliosTokens.space(3))
+      .padding(.horizontal, HeliosTokens.space(2))
       .padding(.vertical, HeliosTokens.space(2))
-      .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+      .frame(maxWidth: .infinity, minHeight: 72, alignment: .center)
       .background { FoodEntryV2Surface(level: .raised, cornerRadius: HeliosTokens.radius.tile) }
       .contentShape(Rectangle())
     }

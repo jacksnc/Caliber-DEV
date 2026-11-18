@@ -2,13 +2,17 @@
 
 ## Reference-inspired Today and food entry
 
-Today shows the logged-day week strip, energy and macro bars, and direct meal
-logging sheets. Food search uses a compact meal picker and four shortcut columns
-at normal text sizes, with fewer columns as text grows. Each meal route carries
-its date and opens the existing editable review. Signed hardware compilation,
-scoped formatting and diff checks passed. Runtime visual checks remain pending.
-The Claude skill doctor could not find the Claude CLI on PATH, so no Claude
-subagent was dispatched.
+Today shows the saved-log week strip, energy and macro bars, and direct meal
+logging sheets. Search uses a compact meal menu, visible destination date and
+adaptive icon-over-title shortcuts. Left/Eaten uses the existing balance
+formatter, including sub-unit overages and spoken units. Each Today editor
+captures its opening date and defers widget navigation.
+
+Claude Code is now authenticated and reachable at `~/.local/bin/claude`.
+Review `cb07f54` was checked and integrated as `178d71c`; findings and remaining
+verification are recorded in `docs/parallel/reference-refresh/`. Do not treat
+Claude's source review as simulator evidence. Final focused simulator rerun: 3 passed, 0 failures. Graphite food search and
+Frost Today screenshots inspected; full compact/AX5 and hardware checks remain.
 
 ## OLED and goal field polish
 

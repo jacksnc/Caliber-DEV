@@ -16,7 +16,12 @@ struct TodayFoundationView: View {
   @Environment(\.heliosTheme) private var theme
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.calendar) private var calendar
-  @State private var mealToLog: MealType?
+  private struct MealLogRequest: Identifiable {
+    let id = UUID()
+    let meal: MealType
+    let date: Date
+  }
+  @State private var mealToLog: MealLogRequest?
   /// The day shown. Refreshed at midnight and when the app returns, so an app left open
   /// overnight does not keep showing yesterday.
   @State private var day = Date.now
@@ -48,8 +53,9 @@ struct TodayFoundationView: View {
       .caliberScreen()
       .compactNavigationTitle("Today")
       .profileAvatar()
-      .sheet(item: $mealToLog) { meal in
-        NavigationStack { FoodSearchView(mealType: meal, date: day) }
+      .sheet(item: $mealToLog) { request in
+        NavigationStack { FoodSearchView(mealType: request.meal, date: request.date) }
+          .defersExternalWidgetNavigation()
       }
     }
     .onChange(of: stack.isEnabled) { _, enabled in
@@ -75,6 +81,8 @@ struct TodayFoundationView: View {
           let current = calendar.isDate(date, inSameDayAs: day)
           VStack(spacing: 8) {
             Text(date, format: .dateTime.weekday(.narrow)).font(.caption)
+              .fontWeight(current ? .bold : .regular)
+              .underline(current)
             Image(systemName: logged ? "checkmark.circle.fill" : "circle")
               .font(.title3)
               .foregroundStyle(
@@ -93,10 +101,10 @@ struct TodayFoundationView: View {
 
   private var mealRows: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Meals").font(.title3.weight(.semibold))
+      Text("Meals").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
       ForEach(MealType.allCases) { meal in
         Button {
-          mealToLog = meal
+          mealToLog = MealLogRequest(meal: meal, date: day)
         } label: {
           HStack(spacing: 12) {
             Image(systemName: FoodEntryPass2ContextFormatter.mealSymbol(for: meal))
@@ -111,6 +119,7 @@ struct TodayFoundationView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Log food to \(meal.displayName)")
+        .accessibilityIdentifier("todayLogMeal-\(meal.rawValue)")
       }
     }
   }
@@ -305,11 +314,11 @@ private struct TodayFuelCard: View {
     } label: {
       VStack(alignment: .leading, spacing: 10) {
         Text(row.title).heliosFont(.bodyStrong)
-        Text("\(number(row.eaten, digits: 0)) \(row.unit)")
+        (Text(figure(row).value) + Text(" ") + Text(figure(row).caption))
           .heliosFont(.bodyStrong)
           .monospacedDigit()
         if let goal = row.goal {
-          Text("of \(number(goal, digits: 0)) · \(tabBalance(row))")
+          Text("\(number(row.eaten, digits: 0)) / \(number(goal, digits: 0)) \(row.unit) logged")
             .heliosFont(.caption)
             .foregroundStyle(theme.palette.text.secondary.color)
           ProgressView(value: min(max(row.eaten / goal, 0), 1))
@@ -321,14 +330,11 @@ private struct TodayFuelCard: View {
       .background { GlassBackground(level: .base, cornerRadius: 16) }
     }
     .buttonStyle(.plain)
+    .accessibilityLabel(row.title)
+    .accessibilityValue(figure(row).spoken)
+    .accessibilityHint("Opens nutrition details")
     .accessibilityIdentifier(
       metric == .calories ? "todayFuelOverview" : "todayFuelOverview-\(metric.rawValue)")
-  }
-
-  private func tabBalance(_ row: Row) -> String {
-    guard let goal = row.goal else { return "" }
-    let remaining = goal - row.eaten
-    return "\(number(abs(remaining), digits: 0)) \(row.unit) \(remaining < 0 ? "above" : "left")"
   }
 
   private func openDetails(_ metric: TodayFuelPage) {

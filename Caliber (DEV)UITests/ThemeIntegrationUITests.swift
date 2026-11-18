@@ -96,6 +96,22 @@ final class ThemeIntegrationUITests: XCTestCase {
     capture("OLED-Stack-Editor", app: app)
   }
 
+  @MainActor func testTodayMealShortcutOpensSelectedMealInBothThemes() {
+    for theme in ["graphite", "frost"] {
+      let app = launch(theme: theme, showcase: true)
+      capture("\(theme)-Today-Bars", app: app)
+      let lunch = app.buttons["Log food to Lunch"]
+      reveal(lunch, app: app)
+      XCTAssertTrue(lunch.isHittable)
+      lunch.tap()
+      let context = app.staticTexts["foodEntryContextSummary"]
+      XCTAssertTrue(context.waitForExistence(timeout: 5))
+      XCTAssertTrue(context.label.contains("Lunch"))
+      capture("\(theme)-Food-Workspace", app: app)
+      app.terminate()
+    }
+  }
+
   /// The look book's workout board: a session in progress with ticked and open sets.
   @MainActor func testGraphiteWorkout() throws {
     let app = XCUIApplication()
