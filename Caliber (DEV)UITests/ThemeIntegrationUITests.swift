@@ -77,6 +77,7 @@ final class ThemeIntegrationUITests: XCTestCase {
   @MainActor func testOLEDProfileShowsRoundedGoalsAndStackAmountPrompt() {
     let app = launch(theme: "oled", showcase: true, extra: ["--profile-fractional-goals"])
     app.openProfile()
+    app.buttons["profileDetails"].tap()
     for (identifier, expected) in [
       ("profileCalories", "2861.8"), ("profileProtein", "159.7"),
       ("profileCarbohydrates", "412.7"), ("profileFat", "63.6"),
@@ -87,7 +88,7 @@ final class ThemeIntegrationUITests: XCTestCase {
       XCTAssertEqual((field.value as? String)?.replacingOccurrences(of: ",", with: "."), expected)
     }
     capture("OLED-Profile-Daily-Goals", app: app)
-    app.closeProfile()
+    app.leaveProfile()
     app.tab("Stack").tap()
     app.buttons["stackAddCompound"].tap()
     let amount = app.textFields["stackAmount"]
@@ -134,6 +135,39 @@ final class ThemeIntegrationUITests: XCTestCase {
     waitForExpectations(timeout: 3)
     capture("graphite-Workout-default", app: app)
     try audit(app, largeText: false)
+  }
+
+  @MainActor func testProfileMenuAtLargestText() throws {
+    let app = launch(theme: "frost", largeText: true, showcase: true)
+    app.openProfile()
+    capture("Frost-AX5-Profile-Menu", app: app)
+    try audit(app, largeText: true)
+    let guide = app.buttons["profileWidgetGuide"]
+    reveal(guide, app: app)
+    XCTAssertTrue(guide.isHittable)
+    capture("Frost-AX5-Profile-Widget-Previews", app: app)
+    reveal(guide, app: app)
+    app.tap(guide, until: app.navigationBars["Widgets"])
+    XCTAssertTrue(app.navigationBars["Widgets"].waitForExistence(timeout: 5))
+    try audit(app, largeText: true)
+    app.leaveProfile()
+  }
+
+  @MainActor func testProfileMenuRoutesAndWidgetGuide() throws {
+    for theme in ["graphite", "frost", "oled"] {
+      let app = launch(theme: theme, showcase: true)
+      app.openProfile()
+      XCTAssertTrue(app.buttons["profileDetails"].waitForExistence(timeout: 5))
+      capture("\(theme)-Profile-Menu", app: app)
+      try audit(app, largeText: false)
+      let widgetGuide = app.buttons["profileWidgetGuide"]
+      reveal(widgetGuide, app: app)
+      widgetGuide.tap()
+      XCTAssertTrue(app.navigationBars["Widgets"].waitForExistence(timeout: 5))
+      capture("\(theme)-Profile-Widgets", app: app)
+      app.leaveProfile()
+      app.terminate()
+    }
   }
 
   @MainActor func testProgressWeeklyChartsAtLargestText() throws {

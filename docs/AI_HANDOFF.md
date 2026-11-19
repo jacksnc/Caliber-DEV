@@ -1,5 +1,21 @@
 # Caliber AI handoff
 
+## Profile navigation refresh — 2026-11-18
+
+Profile is now a grouped navigation menu with a local/account identity card,
+Account, Goals & Tracking, horizontal widget previews and Help & Privacy.
+The existing form is `ProfileDetailsView` (Personal Details); validation and
+persistence remain there. Numeric editors/history are absent from the menu in
+number-free mode. Account sign-out/deletion stay inside the existing hosted
+account flow. No social/premium claims or personal name are invented.
+
+Three-theme menu/widget-guide navigation, OLED rounded-goal/Stack regression,
+and calculator save passed on the QA iPhone 17 simulator. Wizard save/reopen/cancel passed on compact QA. Compact AX5 menu and widget
+instructions passed after correcting audit-driven test scrolling. Final AX5
+polish (stacked widget heading and fixed-size decorative icons) passed and its
+widget-heading screenshot was inspected. Sources are isolated on
+`codex/lookbook-reference-match`; this menu is not yet installed on the phone.
+
 ## Weekly Progress overview — 2026-11-18
 
 Progress now puts weekly nutrition above the photo timeline: capsule-bar energy,

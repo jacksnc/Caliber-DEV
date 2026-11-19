@@ -61,6 +61,14 @@ final class GoalSetupUITests: XCTestCase {
     XCTAssertTrue(app.textFields["goalSetupAge"].waitForExistence(timeout: 5))
   }
 
+  @MainActor private func openDetails(_ app: XCUIApplication) {
+    let details = app.buttons["profileDetails"]
+    for _ in 0..<8 where !details.exists || !details.isHittable { app.swipeDown() }
+    XCTAssertTrue(details.isHittable)
+    app.tap(details, until: app.navigationBars["Personal Details"])
+    XCTAssertTrue(app.navigationBars["Personal Details"].waitForExistence(timeout: 5))
+  }
+
   @MainActor private func enterBody(_ app: XCUIApplication) {
     type("30", id: "goalSetupAge", app: app)
     type("70", id: "goalSetupHeight", app: app)
@@ -123,10 +131,12 @@ final class GoalSetupUITests: XCTestCase {
     edit.tap()
     type("2000", id: "goalSetupCalories", app: app, replace: true)
     app.buttons["goalSetupSave"].tap()
+    openDetails(app)
     let calories = app.staticTexts["goalSetupSavedCalories"]
     XCTAssertTrue(calories.waitForExistence(timeout: 10))
     XCTAssertTrue(calories.label.replacingOccurrences(of: ",", with: "").contains("2000"))
     XCTAssertTrue(app.staticTexts["goalSetupSavedTargetWeight"].label.contains("170"))
+    app.navigationBars.buttons.element(boundBy: 0).tap()
 
     reveal(app.buttons["openGoalSetup"], app: app)
     app.buttons["openGoalSetup"].tap()
@@ -139,7 +149,9 @@ final class GoalSetupUITests: XCTestCase {
     XCTAssertTrue(review.waitForExistence(timeout: 5))
     XCTAssertTrue(review.label.replacingOccurrences(of: ",", with: "").contains("2000"))
     app.buttons["goalSetupSave"].tap()
+    openDetails(app)
     XCTAssertTrue(calories.waitForExistence(timeout: 5))
+    app.navigationBars.buttons.element(boundBy: 0).tap()
     reveal(app.buttons["openGoalSetup"], app: app)
     app.buttons["openGoalSetup"].tap()
     XCTAssertTrue(app.staticTexts["goalSetupStep"].waitForExistence(timeout: 5))
@@ -147,6 +159,7 @@ final class GoalSetupUITests: XCTestCase {
     XCTAssertTrue(app.textFields["goalSetupAge"].waitForExistence(timeout: 5))
     type("40", id: "goalSetupAge", app: app, replace: true)
     app.buttons["goalSetupCancel"].tap()
+    openDetails(app)
     let age = app.textFields["profileAge"]
     reveal(age, app: app)
     XCTAssertEqual(age.value as? String, "30")

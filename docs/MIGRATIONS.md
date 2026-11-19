@@ -1,5 +1,10 @@
 # Migration contract v1
 
+## Profile navigation — 2026-11-18
+
+Presentation and navigation only. Existing UserProfile, goal setup, account
+consents and widget preferences are unchanged. No migration.
+
 ## Weekly Progress charts — 2026-11-18
 
 Read-only aggregation and presentation of existing diary and weight entries.

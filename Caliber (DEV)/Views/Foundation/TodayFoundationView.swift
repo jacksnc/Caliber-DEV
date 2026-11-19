@@ -16,6 +16,7 @@ struct TodayFoundationView: View {
   @Environment(\.heliosTheme) private var theme
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.calendar) private var calendar
+  @Environment(\.dynamicTypeSize) private var typeSize
   private struct MealLogRequest: Identifiable {
     let id = UUID()
     let meal: MealType
@@ -74,7 +75,11 @@ struct TodayFoundationView: View {
 
   private var weekStrip: some View {
     let start = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
-    return HStack(spacing: 8) {
+    return LazyVGrid(
+      columns: Array(
+        repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 4 : 7),
+      spacing: 8
+    ) {
       ForEach(0..<7) { offset in
         if let date = calendar.date(byAdding: .day, value: offset, to: start) {
           let logged = diary.contains { calendar.isDate($0.date, inSameDayAs: date) }

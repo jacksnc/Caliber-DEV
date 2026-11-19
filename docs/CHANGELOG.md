@@ -443,3 +443,10 @@ No health calculation, persistence or user-device changes.
   with recorded-day averages, coverage and visible missing-day tracks.
 - Bring nutrition above the check-in timeline; preserve weight trend and
   macro energy split. Add calendar/serving tests and themed simulator checks.
+
+## 2026-11-18 — Profile menu
+
+- Replace the long Profile landing form with grouped icon rows, an identity
+  card, widget preview navigation, and focused account/goals/help sections.
+- Keep the existing form as Personal Details and retain its goal validation.
+- Add in-app widget instructions, chart explanation, and weight-history access.

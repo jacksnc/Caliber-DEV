@@ -1,5 +1,15 @@
 # Decisions — Phase 0, 2026-10-07
 
+## Profile navigation menu — 2026-11-18
+
+Use the owner's grouped Profile references: identity card, Account, Goals &
+Tracking, widget previews and Help & Privacy. The existing profile form becomes
+Personal Details. Keep every existing calculation and persistence path. Show
+actual local/account state rather than inventing a name, subscription or social
+handle. Widget preview tiles contain no personal numbers; opt-ins remain in
+Settings. Number-free mode removes numeric-editor and history entry points.
+Use existing hosted-account confirmation flows for sign-out/deletion.
+
 ## Weekly Progress cards — 2026-11-18
 
 Use the owner's reference for capsule-bar layouts, retaining Caliber's palette

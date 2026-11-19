@@ -42,6 +42,7 @@ final class TrainProfileUITests: XCTestCase {
   @MainActor func testProfileCalculatesAndSavesLocalGoals() {
     let app = launch()
     app.openProfile()
+    app.buttons["profileDetails"].tap()
     type("30", into: app.textFields["profileAge"], in: app)
     type("70", into: app.textFields["profileHeight"], in: app)
     type("180", into: app.textFields["profileWeight"], in: app)

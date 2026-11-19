@@ -3,22 +3,15 @@ import HeliosDesign
 import SwiftData
 import SwiftUI
 
-struct ProfileView: View {
-  /// True when Profile is presented as a sheet from the avatar button.
-  var showsDone = false
-  @Environment(\.dismiss) private var dismiss
-  @Environment(\.dynamicTypeSize) private var typeSize
+struct ProfileDetailsView: View {
   @Environment(\.locale) private var locale
   @Environment(\.heliosTheme) private var theme
   @Environment(\.caliberOLED) private var oled
   @Environment(\.modelContext) private var modelContext
-  @EnvironmentObject private var account: HostedAccountModel
   @EnvironmentObject private var runtime: FoundationRuntime
   @Query private var profiles: [UserProfile]
   @Query(sort: \NutritionGoalSetup.updatedAt, order: .reverse) private var setups:
     [NutritionGoalSetup]
-  @State private var showsGoalSetup = false
-  @State private var goalSetupPresentationID = UUID()
 
   private var currentSetup: GoalSetupPlan? {
     guard let id = profiles.first?.id else { return nil }
@@ -44,185 +37,117 @@ struct ProfileView: View {
   private var distanceUnit: DistanceUnit { runtime.settings.distanceUnit }
 
   var body: some View {
-    NavigationStack {
-      Form {
-        Group {
-          // Settings comes first: Profile opens from the avatar on every screen.
-          Section("App") {
-            NavigationLink("Settings") { FoundationSettingsView() }
-              .frame(minHeight: 48)
-              .accessibilityIdentifier("openSettings")
-            if !runtime.settings.hideNumbers {
-              Button("Set up nutrition goals") {
-                goalSetupPresentationID = UUID()
-                showsGoalSetup = true
-              }
-              .frame(minHeight: 48).accessibilityIdentifier("openGoalSetup")
-            }
-          }
-          Section("Account") {
-            Label(
-              account.isSignedIn ? "Signed in" : "Local profile",
-              systemImage: account.isSignedIn
-                ? "person.crop.circle.badge.checkmark" : "person.crop.circle")
-            NavigationLink("Account & Sync") { HostedAccountView() }
-              .frame(minHeight: 48)
-              .accessibilityIdentifier("profileAccount")
-            Text(
-              account.isSignedIn
-                ? "Your account is connected. Health, food, workout, and photo data still stay on this device."
-                : "An account is optional. Your profile and logs work offline on this device."
-            )
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-          }
-
-          if let plan = currentSetup, let profile = profiles.first, !runtime.settings.hideNumbers {
-            Section("Your nutrition plan") {
-              GoalSetupSummary(plan: plan, profile: profile, mass: massUnit)
-            }
-          }
-
-          Section {
-            numericField("Age", text: $ageText, suffix: "years", identifier: "profileAge")
-            numericField(
-              "Height", text: $heightText, suffix: distanceUnit.rawValue,
-              identifier: "profileHeight")
-            numericField(
-              "Weight", text: $weightText, suffix: massUnit.rawValue,
-              identifier: "profileWeight")
-            Picker(selection: $activity) {
-              ForEach(ActivityLevel.allCases) { Text($0.displayName).tag($0) }
-            } label: {
-              Text("Activity").font(.body)
-            }
-          } header: {
-            Text("Body and Activity")
-          } footer: {
-            Text("These values stay on this device and are used only to make a starting estimate.")
-              .font(.footnote).fixedSize(horizontal: false, vertical: true)
-          }
-
-          Section {
-            Picker("Equation form", selection: $coefficient) {
-              Text("+5 coefficient").tag(EnergyEquationCoefficient.plusFive)
-              Text("−161 coefficient").tag(
-                EnergyEquationCoefficient.minusOneHundredSixtyOne)
-            }
-            Picker("Goal", selection: $goal) {
-              ForEach(EnergyGoal.allCases, id: \.self) { Text(goalName($0)).tag($0) }
-            }
-            if goal == .cut || goal == .leanBulk || goal == .bulk {
-              Picker("Weekly rate", selection: $weeklyRatePercent) {
-                ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { value in
-                  Text("\(value, format: .number)% body weight").tag(value)
-                }
-              }
-            }
-            Button("Calculate and Save Goals", action: calculateAndSave)
-              .frame(minHeight: 48)
-              .accessibilityIdentifier("profileCalculate")
-          } header: {
-            Text("Calorie Estimate")
-          } footer: {
-            Text(
-              "Choose the published equation form explicitly. Caliber does not infer it from your name, appearance, or gender identity. The result is an estimate, not medical advice."
-            )
-          }
-
-          if let estimate {
-            Section("Estimate Details") {
-              LabeledContent("Resting estimate", value: energy(estimate.restingEnergy))
-              LabeledContent("Maintenance estimate", value: energy(estimate.maintenanceEnergy))
-              LabeledContent("Saved calorie goal", value: energy(estimate.calorieTarget))
-                .accessibilityIdentifier("profileSavedCalorieGoal")
-              LabeledContent(
-                "Macro starting point",
-                value:
-                  "\(estimate.proteinGrams.rounded().formatted(.number))g P · \(estimate.carbohydrateGrams.rounded().formatted(.number))g C · \(estimate.fatGrams.rounded().formatted(.number))g F"
-              )
-              LabeledContent(
-                "Fiber starting point",
-                value: "\(estimate.fiberGrams.rounded().formatted(.number)) g")
-              if estimate.floorWasApplied {
-                Label(
-                  "The safety floor was applied instead of saving the lower calculated value.",
-                  systemImage: "exclamationmark.shield"
-                )
-                .foregroundStyle(.orange)
-              }
-            }
-          }
-
-          Section {
-            numericField(
-              "Calories", text: $calorie.text, suffix: "kcal", identifier: "profileCalories")
-            numericField(
-              "Protein", text: $protein.text, suffix: "g", identifier: "profileProtein")
-            numericField(
-              "Carbohydrates", text: $carbohydrate.text, suffix: "g",
-              identifier: "profileCarbohydrates")
-            numericField("Fat", text: $fat.text, suffix: "g", identifier: "profileFat")
-            Button("Save Edited Goals", action: saveEditedGoals)
-              .frame(minHeight: 48)
-              .accessibilityIdentifier("profileSaveGoals")
-          } header: {
-            Text("Daily Goals")
-          } footer: {
-            Text("You can edit these goals after calculation. Calorie safety floors still apply.")
-          }
-
-        }
-        .listRowBackground(CaliberRowBackground())
-      }
-      .caliberScreen()
-      .navigationTitle("Profile")
-      .navigationBarTitleDisplayMode(.large)
-      .toolbar {
-        // Navigation-bar text stops growing at accessibility sizes, so there Done moves to a
-        // full-width button that can grow, as Exit Demo does.
-        if showsDone && !typeSize.isAccessibilitySize {
-          ToolbarItem(placement: .confirmationAction) {
-            Button("Done") { dismiss() }.frame(minHeight: 48).accessibilityIdentifier(
-              "closeProfile")
+    Form {
+      Group {
+        if let plan = currentSetup, let profile = profiles.first, !runtime.settings.hideNumbers {
+          Section("Your nutrition plan") {
+            GoalSetupSummary(plan: plan, profile: profile, mass: massUnit)
           }
         }
-      }
-      .safeAreaInset(edge: .bottom) {
-        if showsDone && typeSize.isAccessibilitySize {
-          Button {
-            dismiss()
+
+        Section {
+          numericField("Age", text: $ageText, suffix: "years", identifier: "profileAge")
+          numericField(
+            "Height", text: $heightText, suffix: distanceUnit.rawValue,
+            identifier: "profileHeight")
+          numericField(
+            "Weight", text: $weightText, suffix: massUnit.rawValue,
+            identifier: "profileWeight")
+          Picker(selection: $activity) {
+            ForEach(ActivityLevel.allCases) { Text($0.displayName).tag($0) }
           } label: {
-            Text("Done").font(.body.weight(.semibold))
-              .fixedSize(horizontal: false, vertical: true)
-              .frame(maxWidth: .infinity, minHeight: 48)
-              .contentShape(Rectangle())
+            Text("Activity").font(.body)
           }
-          .buttonStyle(.plain).foregroundStyle(.tint)
-          .accessibilityIdentifier("closeProfile")
-          .padding(.horizontal).padding(.vertical, 8)
-          .background(.bar)
+        } header: {
+          Text("Body and Activity")
+        } footer: {
+          Text("These values stay on this device and are used only to make a starting estimate.")
+            .font(.footnote).fixedSize(horizontal: false, vertical: true)
         }
-      }
-      .onAppear(perform: loadOnce)
-      .sheet(
-        isPresented: $showsGoalSetup,
-        onDismiss: {
-          didLoad = false
-          loadOnce()
+
+        Section {
+          Picker("Equation form", selection: $coefficient) {
+            Text("+5 coefficient").tag(EnergyEquationCoefficient.plusFive)
+            Text("−161 coefficient").tag(
+              EnergyEquationCoefficient.minusOneHundredSixtyOne)
+          }
+          Picker("Goal", selection: $goal) {
+            ForEach(EnergyGoal.allCases, id: \.self) { Text(goalName($0)).tag($0) }
+          }
+          if goal == .cut || goal == .leanBulk || goal == .bulk {
+            Picker("Weekly rate", selection: $weeklyRatePercent) {
+              ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { value in
+                Text("\(value, format: .number)% body weight").tag(value)
+              }
+            }
+          }
+          Button("Calculate and Save Goals", action: calculateAndSave)
+            .frame(minHeight: 48)
+            .accessibilityIdentifier("profileCalculate")
+        } header: {
+          Text("Calorie Estimate")
+        } footer: {
+          Text(
+            "Choose the published equation form explicitly. Caliber does not infer it from your name, appearance, or gender identity. The result is an estimate, not medical advice."
+          )
         }
-      ) {
-        GoalSetupView(profile: profiles.first, mass: massUnit, length: distanceUnit)
-          .id(goalSetupPresentationID)
+
+        if let estimate {
+          Section("Estimate Details") {
+            LabeledContent("Resting estimate", value: energy(estimate.restingEnergy))
+            LabeledContent("Maintenance estimate", value: energy(estimate.maintenanceEnergy))
+            LabeledContent("Saved calorie goal", value: energy(estimate.calorieTarget))
+              .accessibilityIdentifier("profileSavedCalorieGoal")
+            LabeledContent(
+              "Macro starting point",
+              value:
+                "\(estimate.proteinGrams.rounded().formatted(.number))g P · \(estimate.carbohydrateGrams.rounded().formatted(.number))g C · \(estimate.fatGrams.rounded().formatted(.number))g F"
+            )
+            LabeledContent(
+              "Fiber starting point",
+              value: "\(estimate.fiberGrams.rounded().formatted(.number)) g")
+            if estimate.floorWasApplied {
+              Label(
+                "The safety floor was applied instead of saving the lower calculated value.",
+                systemImage: "exclamationmark.shield"
+              )
+              .foregroundStyle(.orange)
+            }
+          }
+        }
+
+        Section {
+          numericField(
+            "Calories", text: $calorie.text, suffix: "kcal", identifier: "profileCalories")
+          numericField(
+            "Protein", text: $protein.text, suffix: "g", identifier: "profileProtein")
+          numericField(
+            "Carbohydrates", text: $carbohydrate.text, suffix: "g",
+            identifier: "profileCarbohydrates")
+          numericField("Fat", text: $fat.text, suffix: "g", identifier: "profileFat")
+          Button("Save Edited Goals", action: saveEditedGoals)
+            .frame(minHeight: 48)
+            .accessibilityIdentifier("profileSaveGoals")
+        } header: {
+          Text("Daily Goals")
+        } footer: {
+          Text("You can edit these goals after calculation. Calorie safety floors still apply.")
+        }
+
       }
-      .alert(
-        "Profile",
-        isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })
-      ) {
-        Button("OK", role: .cancel) { message = nil }
-      } message: {
-        Text(message ?? "Please check your entries.")
-      }
+      .listRowBackground(CaliberRowBackground())
+    }
+    .caliberScreen()
+    .navigationTitle("Personal Details")
+    .navigationBarTitleDisplayMode(.large)
+    .onAppear(perform: loadOnce)
+    .alert(
+      "Profile",
+      isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })
+    ) {
+      Button("OK", role: .cancel) { message = nil }
+    } message: {
+      Text(message ?? "Please check your entries.")
     }
     // Updating the theme inside this sheet must also update native navigation chrome.
     .preferredColorScheme(runtime.colorScheme)
