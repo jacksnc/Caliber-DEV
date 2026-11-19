@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "applicationID": 1128352848,
-  "databaseSHA256": "7874bba39cf9d15b77d82bd73d367bba86a570e909d49695a5bd09ce34422a73",
-  "databaseBytes": 10428416,
-  "productCount": 50000,
+  "databaseSHA256": "44e270edf5af08628267514b14478f51bf420538afad20a0ab0bf800eb5884b9",
+  "databaseBytes": 57421824,
+  "productCount": 289015,
   "sqliteVersion": "3.54.0",
   "source": {
     "id": "usda-branded:2026-04",
@@ -17,7 +17,7 @@
     "licenseURL": "https://fdc.nal.usda.gov/"
   },
   "selection": {
-    "maximumProducts": 50000,
+    "maximumProducts": 350000,
     "priorityBrandTokenPhrases": [
       "general mills",
       "kellogg",
@@ -60,7 +60,7 @@
       "READY_TO_EAT",
       "READY_TO_DRINK"
     ],
-    "scope": "Deterministic initial US-market subset; not full, representative or popularity-ranked coverage"
+    "scope": "Eligible US-market records from the pinned release; not full retail, representative or popularity-ranked coverage"
   },
   "nutrition": {
     "basis": "100 g or 100 mL, exactly as basis_unit",
@@ -98,16 +98,16 @@
       "missing_or_invalid_kcal": 1583,
       "missing_or_invalid_macros": 9237
     },
-    "omittedBySubsetLimit": 239015,
+    "omittedBySubsetLimit": 0,
     "selectedPriorityBrandCount": 26676,
     "energyNutrientCounts": {
-      "1008": 50000
+      "1008": 289015
     },
     "preparationStateCounts": {
-      "READY_TO_DRINK": 2,
-      "READY_TO_EAT": 36,
-      "UNPREPARED": 228,
-      "not_supplied": 49734
+      "READY_TO_DRINK": 6,
+      "READY_TO_EAT": 82,
+      "UNPREPARED": 327,
+      "not_supplied": 288600
     }
   },
   "csvMembers": {

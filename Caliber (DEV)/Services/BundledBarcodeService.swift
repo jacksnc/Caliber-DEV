@@ -23,7 +23,7 @@ struct BundledBarcodeService: BarcodeService {
         (1...100_000).contains(size),
         let data = try? Data(contentsOf: manifestURL),
         let manifest = try? JSONDecoder().decode(PackagedManifest.self, from: data),
-        manifest.schemaVersion == 1, (1...50_000).contains(manifest.productCount)
+        manifest.schemaVersion == 1, (1...350_000).contains(manifest.productCount)
       else { return (nil, nil) }
       let hash = manifest.databaseSHA256
       let count = manifest.productCount

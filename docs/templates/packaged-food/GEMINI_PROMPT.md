@@ -50,8 +50,10 @@ id,brand,name,aliases,country,barcode,serving_description,serving_grams,serving_
   rows, missing/uncertain rows and next source to inspect. Never claim "all
   mainstream foods" or "all flavors" unless there is an enumerated checked list.
 
-First fill current coverage misses: Core Power chocolate 26 g/14 fl oz
-(811620021951), Coca-Cola 2 L (049000050103), Barilla spaghetti 16 oz
+The reviewed supplement already includes Oikos Pro vanilla and Fairlife Core
+Power chocolate 26 g/14 fl oz (811620021951) and Elite chocolate 42 g/14 fl oz
+(811620020633). Preserve those rows; do not duplicate them. Prioritize remaining
+known misses: Coca-Cola 2 L (049000050103), Barilla spaghetti 16 oz
 (076808280081), and Jif creamy 16 oz (051500255162). Confirm each code from a
 primary seller/manufacturer before using it. Oikos vanilla has conflicting
 manufacturer/retailer labels; document both and the serving instead of guessing.

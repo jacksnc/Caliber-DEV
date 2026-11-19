@@ -37,8 +37,8 @@ SCHEMA_VERSION = 1
 APPLICATION_ID = 1128352848
 MAX_ARCHIVE_BYTES = 500_000_000
 MAX_EXPANDED_BYTES = 3_500_000_000
-MAX_DATABASE_BYTES = 40_000_000
-MAX_PRODUCT_COUNT = 50_000
+MAX_DATABASE_BYTES = 96_000_000
+MAX_PRODUCT_COUNT = 350_000
 MAX_SOURCE_ROWS = 3_000_000
 MEMBER_LIMITS = {"food.csv": 450_000_000, "branded_food.csv": 1_100_000_000,
                  "food_nutrient.csv": 1_700_000_000, "nutrient.csv": 100_000}
@@ -507,7 +507,7 @@ def main():
                               "order": ["priority brand first", "publication date descending", "modified date descending", "canonical GTIN ascending"],
                               "versionPolicy": "Newest publication then modified date before eligibility/completeness; all top-date ties excluded; no older fallback",
                               "preparationStates": list(ALLOWED_PREPARATIONS),
-                              "scope": "Deterministic initial US-market subset; not full, representative or popularity-ranked coverage"},
+                              "scope": "Eligible US-market records from the pinned release; not full retail, representative or popularity-ranked coverage"},
                 "nutrition": {"basis": "100 g or 100 mL, exactly as basis_unit", "energyPriority": [2048, 2047, 1008],
                               "sourceUnitMapping": {"g": "g", "ml": "mL"}, "missingNutrients": "excluded, never zero-filled",
                               "volumePolicy": "No volume-to-mass or density inference"},

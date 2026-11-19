@@ -1,9 +1,9 @@
 {
-  "reviewedOn": "2026-11-01",
-  "catalogProducts": 50000,
-  "equivalentFormsChecked": 149996,
+  "reviewedOn": "2026-11-19",
+  "catalogProducts": 289015,
+  "equivalentFormsChecked": 863127,
   "invalidLocalGTINs": 0,
-  "sampleHits": 2,
+  "sampleHits": 3,
   "sampleSize": 6,
   "samples": [
     {
@@ -19,8 +19,8 @@
       "barcode": "811620021951",
       "identitySource": "https://www.target.com/p/-/A-78824043",
       "bundledHit": false,
-      "reviewedOverride": false,
-      "resultingHit": false
+      "reviewedOverride": true,
+      "resultingHit": true
     },
     {
       "name": "Coca-Cola 2 L",

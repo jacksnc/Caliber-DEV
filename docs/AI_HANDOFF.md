@@ -1,5 +1,17 @@
 # Caliber AI handoff
 
+## UPC library expansion — 2026-11-19
+
+Public packaged catalog expanded from 50,000 to 289,015 eligible pinned USDA
+records, with 289,017 distinct local identities including two additional
+manufacturer-reviewed Fairlife Core Power chocolate bottle labels (26 g/42 g).
+No nutrient guesses, source/schema change, provider activation or private-log
+migration. App manifest/reader bounds raised to 350,000 rows and ~96 MB.
+Full GTIN/padded-form audit passes; Python importer and Swift package tests pass.
+Complete app unit target passes (16 XCTest + 249 Swift Testing), and the
+Fairlife native offline portion-review case passes; screenshot inspected. Owner's exact missed bottle
+has not been identified: its UPC/flavor/size were requested asynchronously.
+
 ## Profile navigation refresh — 2026-11-18
 
 Profile is now a grouped navigation menu with a local/account identity card,

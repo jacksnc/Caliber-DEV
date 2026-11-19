@@ -66,7 +66,7 @@ public enum PackagedFoodCatalogError: LocalizedError, Equatable, Sendable {
 public final class PackagedFoodCatalog: Sendable {
   private let queue: DatabaseQueue
   private let source: ReferenceCatalogSource
-  private static let maximumFileBytes = 40 * 1_024 * 1_024
+  private static let maximumFileBytes = 96 * 1_024 * 1_024
   private static let sourceID = "usda-branded:2026-04"
 
   public init(url: URL, expectedSHA256: String) throws {
@@ -166,7 +166,7 @@ public final class PackagedFoodCatalog: Sendable {
       try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM packaged_sources") == 1,
       let sourceRow = try Row.fetchOne(db, sql: "SELECT * FROM packaged_sources"),
       let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM packaged_products"),
-      (1...50_000).contains(count),
+      (1...350_000).contains(count),
       try Int.fetchOne(
         db, sql: "SELECT COUNT(*) FROM packaged_products WHERE typeof(fdc_id)!='integer'") == 0
     else { throw PackagedFoodCatalogError.invalidData }

@@ -202,6 +202,21 @@ final class FoodExperienceUITests: XCTestCase {
     XCTAssertEqual(app.staticTexts["diaryCalories"].label, "220.08 calories")
   }
 
+  @MainActor func testFairlifeUPCReviewUsesOneBottleAndEditableQuantityOffline() {
+    let app = launch()
+    openOfflineProduct("0811620021951", in: app)
+    XCTAssertTrue(app.staticTexts["referenceFoodName"].label.contains("Core Power"))
+    XCTAssertFalse(app.textFields["referenceGrams"].exists)
+    XCTAssertEqual(app.textFields["referenceQuantity"].value as? String, "1")
+    reveal(app.staticTexts["referenceCalories"], in: app)
+    XCTAssertEqual(app.staticTexts["referenceCalories"].label, "170 calories")
+    replace(app.textFields["referenceQuantity"], with: "2")
+    app.buttons["nutritionKeyboardDone"].tap()
+    reveal(app.staticTexts["referenceCalories"], in: app)
+    XCTAssertEqual(app.staticTexts["referenceCalories"].label, "340 calories")
+    snapshot("Fairlife reviewed bottle from offline UPC", app: app)
+  }
+
   @MainActor func testOikosProNameSearchUsesReviewedLabelServing() {
     let app = launch()
     app.buttons["openFoodSearch"].tap()

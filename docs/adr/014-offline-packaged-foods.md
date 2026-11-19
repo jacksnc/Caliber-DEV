@@ -13,3 +13,13 @@ Reuse GRDB and the existing BarcodeService/review interfaces. Validate hash/sche
 Local hits need no account, API key, provider contact or network permission. Initial coverage is deliberately incomplete and source labels can be old. The review shows source/release and asks the user to compare the present package. Source kcal are retained; no missing nutrient becomes zero, no density is inferred, and mL never supplies gram mass. Each saved log is an independent personal snapshot with editable values. Public source updates never recalculate existing logs.
 
 The optional Open Food Facts adapter remains disabled pending provider/contact/terms setup. Source text fields are CC0 FoodData Central data; no package images, logos or marketing/ingredient database is redistributed. Hashes detect resource mismatch; they are not encryption or a guarantee of present label correctness.
+
+## November 19, 2026 — Expanded eligible catalog
+
+Increase the bounded public catalog to all 289,015 eligible records in the pinned
+release (350,000-record ceiling; approximately 96 MB file bound). Keep the source
+hash, schema, freshness/ambiguity policy and completeness rules unchanged. The
+57.4 MB resource is loaded/validated off the UI actor. A separate reviewed label
+supplement continues to override exact variants. No private-data migration or
+online-provider activation. This supersedes the initial 50,000-product subset
+size, not its factual eligibility or privacy rules.

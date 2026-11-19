@@ -266,7 +266,7 @@ func packagedCatalogRejectsMalformedRowsSchemaAndProvenanceWithMatchingHash(_ mu
   try Data("not SQLite".utf8).write(to: fixture.url)
   #expect(throws: PackagedFoodCatalogError.invalidData) { try fixture.open() }
   let handle = try FileHandle(forWritingTo: fixture.url)
-  try handle.truncate(atOffset: 40 * 1_024 * 1_024 + 1)
+  try handle.truncate(atOffset: 96 * 1_024 * 1_024 + 1)
   try handle.close()
   #expect(throws: PackagedFoodCatalogError.invalidData) { try fixture.open() }
 }
@@ -281,7 +281,7 @@ func packagedCatalogRejectsMalformedRowsSchemaAndProvenanceWithMatchingHash(_ mu
       sql: "UPDATE packaged_products SET serving_label=? WHERE fdc_id=1", arguments: [excessive])
   }
   #expect(throws: PackagedFoodCatalogError.invalidData) { try fixture.open() }
-  let tooMany = try packagedFixture(count: 50_001)
+  let tooMany = try packagedFixture(count: 350_001)
   defer { try? FileManager.default.removeItem(at: tooMany.directory) }
   #expect(throws: PackagedFoodCatalogError.invalidData) { try tooMany.open() }
 }

@@ -1,5 +1,12 @@
 # Migration contract v1
 
+## UPC expansion — 2026-11-19
+
+Replace only bundled public reference data and its manifest/label supplement.
+Public schema version stays 1; personal SwiftData models, saved food snapshots,
+consents and providers are unchanged. A rebuilt app is required to accept the
+larger resource; the older 50,000-record reader intentionally rejects it.
+
 ## Profile navigation — 2026-11-18
 
 Presentation and navigation only. Existing UserProfile, goal setup, account

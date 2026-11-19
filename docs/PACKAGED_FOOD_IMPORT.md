@@ -1,5 +1,29 @@
 # Importing ordinary branded foods
 
+## Coverage expansion — November 19, 2026
+
+The offline barcode catalog now includes 289,015 eligible products from the same
+pinned USDA April 2026 release, plus two additional barcode identities from the
+reviewed label supplement (289,017 distinct local identities total). The
+previous 50,000-product cutoff omitted 239,015 eligible records; none are now
+omitted by the size limit. The database is 57,421,824 bytes. Reader/import bounds
+remain explicit: 350,000 records and a roughly 96 MB file limit.
+
+The supplement retains Oikos and now supplies manufacturer-verified chocolate
+Core Power 26 g (UPC 811620021951) and Elite 42 g (UPC 811620020633), each per
+414 mL bottle. Fairlife provides the nutritional facts; the matching Target
+listings identify the single-bottle UPCs. Unknown gram mass stays blank.
+See `verification/UPC_EXPANSION_2026-11-19.md` for sources and verification.
+
+This is a substantial expansion, not full retail coverage. The pinned source
+still excludes incomplete/ambiguous records and does not establish today's
+package facts. The six historical convenience samples now have 3/6 local hits;
+this is a regression basket, not a market coverage estimate. Online providers
+remain unconfigured and existing personal logs are unchanged.
+
+## Original import workflow
+
+
 The name-search screen now searches the existing 50,000 USDA Branded barcode
 records as well as generic USDA foods and personal foods. A reviewed per-serving
 label supplement adds missing products and supersedes stale barcode records.

@@ -450,3 +450,12 @@ No health calculation, persistence or user-device changes.
   card, widget preview navigation, and focused account/goals/help sections.
 - Keep the existing form as Personal Details and retain its goal validation.
 - Add in-app widget instructions, chart explanation, and weight-history access.
+
+## 2026-11-19 — Offline UPC coverage
+
+- Expand the packaged catalog to 289,015 eligible USDA records (5.8 times the
+  previous baseline); preserve bounded loading, hashes and serving units.
+- Add reviewed single-bottle Fairlife chocolate Core Power 26 g and Elite 42 g
+  labels, bringing distinct local barcode identities to 289,017.
+- Audit every canonical barcode and equivalent padded scan forms; add exact
+  Fairlife serving and native review regression tests.

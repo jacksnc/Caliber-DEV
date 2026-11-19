@@ -285,8 +285,8 @@ class DeterminismAndArchiveTests(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
             for (gtin,) in db.execute("SELECT gtin14 FROM packaged_products"):
                 self.assertEqual(importer.canonical_gtin(gtin), gtin)
-        self.assertGreater(manifest["productCount"], 10_000)
-        self.assertLessEqual(manifest["productCount"], 50_000)
+        self.assertGreater(manifest["productCount"], 250_000)
+        self.assertLessEqual(manifest["productCount"], 350_000)
 
 
 if __name__ == "__main__":

@@ -139,7 +139,7 @@ private final class LocalBarcodeFixture: BarcodeService {
   async throws
 {
   let prepared = await BundledBarcodeService.prepared()
-  #expect(prepared.count == 50_000)
+  #expect(prepared.count == 289_017)
   let service = try #require(prepared.service)
   let cereal = try await service.lookupFood(barcode: "016000482685")
   #expect(cereal.sourceRecordID == "2212186" && cereal.basisGrams == 28)
@@ -154,4 +154,24 @@ private final class LocalBarcodeFixture: BarcodeService {
     _ = try await service.lookupFood(barcode: "00000000000000")
     Issue.record("A reserved all-zero code cannot match a product.")
   } catch { #expect(error as? BarcodeLookupError == .invalidBarcode) }
+}
+
+@MainActor @Test func fairlifeChocolateBottleUPCsResolveToReviewedPerBottleLabels() async throws {
+  let prepared = await BundledBarcodeService.prepared()
+  let service = try #require(prepared.service)
+  for (code, energy, protein, carbs, fat) in [
+    ("811620021951", 170.0, 26.0, 8.0, 4.5),
+    ("811620020633", 230.0, 42.0, 9.0, 3.5),
+  ] {
+    for form in [code, "0" + code, "00" + code] {
+      let product = try await service.lookupFood(barcode: form)
+      #expect(product.calories == energy)
+      #expect(product.proteinGrams == protein)
+      #expect(product.carbGrams == carbs)
+      #expect(product.fatGrams == fat)
+      #expect(product.basisGrams == nil)
+      #expect(product.basisDescription.contains("414"))
+      #expect(product.sourceURL.host == "fairlife.com")
+    }
+  }
 }

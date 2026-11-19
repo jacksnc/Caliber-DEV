@@ -32,7 +32,9 @@ import Testing
     case 1: foods.append(foods[0])
     case 2: foods[0].removeValue(forKey: "proteinGrams")
     case 3: foods[0]["gtin14"] = "00000000000000"
-    default: foods[0]["servingMilliliters"] = 150
+    default:
+      foods[0]["servingGrams"] = 150
+      foods[0]["servingMilliliters"] = 150
     }
     doc["foods"] = foods
     let bytes = try JSONSerialization.data(withJSONObject: doc)

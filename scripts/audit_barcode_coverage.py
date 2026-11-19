@@ -42,7 +42,7 @@ def main():
         old = connection.execute('SELECT name FROM packaged_products WHERE gtin14=?', (key,)).fetchone()
         samples.append(dict(name=name, barcode=code, identitySource=source, bundledHit=old is not None,
                             reviewedOverride=key in corrections, resultingHit=old is not None or key in corrections))
-    report = dict(reviewedOn='2026-11-01', catalogProducts=len(codes), equivalentFormsChecked=checked,
+    report = dict(reviewedOn='2026-11-19', catalogProducts=len(codes), equivalentFormsChecked=checked,
                   invalidLocalGTINs=0, sampleHits=sum(row['resultingHit'] for row in samples),
                   sampleSize=len(samples), samples=samples, marketCoverageEstablished=False,
                   opticalCameraTested=False, onlineFallbackConfigured=False,
