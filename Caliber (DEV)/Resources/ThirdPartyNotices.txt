@@ -34,11 +34,11 @@ Source releases, original archive hashes and import exclusions are recorded in
 FoodDatabaseManifest.json. SR Legacy is historical reference data; it is not
 current restaurant-menu or package-label coverage. No USDA endorsement implied.
 
-Packaged-food collection: USDA FoodData Central, Branded Foods April2026.
+Packaged-food collection: USDA FoodData Central, Branded Foods October 2026 (2026-10-29).
 Public domain / CC0-1.0. Source/selection/member/output hashes are recorded in
 PackagedFoodDatabaseManifest.json. Nutrients retain explicit100g or100mL bases.
 Data providers supply label records; compare with the current package.
-No product endorsement implied; this is a bounded initial collection.
+No product endorsement implied; this is a bounded reference collection.
 
 Reviewed label supplement:
 Oikos Pro Vanilla, US 5.3 oz cup. Factual serving/nutrition transcription from
@@ -47,3 +47,12 @@ https://www.oikos.com/all-products/pro-yogurt-cultured-ultra-filtered-milk/produ
 UPC identity cross-reference: https://www.target.com/p/-/A-81995727
 Manufacturer and retailer label differences are recorded in the source details.
 No package artwork, marketing text, brand sponsorship or endorsement is included.
+
+Fairlife Core Power Chocolate 26 g and Elite Chocolate 42 g, US 14 fl oz
+single bottles. Factual per-bottle nutrition checked November 19, 2026:
+https://fairlife.com/core-power/chocolate-protein-shake/
+https://fairlife.com/core-power/chocolate-protein-shake-42g/
+Single-bottle UPC identity cross-references:
+https://www.target.com/p/-/A-78824043
+https://www.target.com/p/-/A-78824046
+No package artwork or marketing text is included.

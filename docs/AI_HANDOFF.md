@@ -11,7 +11,9 @@ provider activation or personal-log change. Source banner follows the record's
 release rather than a hardcoded month.
 
 30 Python tests, packaged-reader tests, all app units and the full GTIN audit
-pass. Native review UI and Claude source review are next. See batch
+pass. Native Fairlife/Barilla review cases pass; the final unit run has 16 XCTest
+and 250 Swift Testing passes. Claude source review was checked and integrated;
+its source-notice/docs and attribution-test findings were resolved. See batch
 `docs/parallel/upc-unit-codes/`. The owner explicitly requested automatic ongoing
 Claude collaboration; the standing preference is recorded in AGENTS.md.
 

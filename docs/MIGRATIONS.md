@@ -1,5 +1,13 @@
 # Migration contract v1
 
+## October source and unit-code refresh — 2026-11-19
+
+Replace the bundled public catalog and manifest. Public schema remains version
+1; source identity/hash changes to the October release. Runtime provenance and
+count bounds change together. No private SwiftData fields, saved diary values,
+preferences or provider consents change. Older app readers cannot load the new
+pin; install the rebuilt app and resources together.
+
 ## UPC expansion — 2026-11-19
 
 Replace only bundled public reference data and its manifest/label supplement.

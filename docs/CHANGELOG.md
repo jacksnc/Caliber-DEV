@@ -459,3 +459,11 @@ No health calculation, persistence or user-device changes.
   labels, bringing distinct local barcode identities to 289,017.
 - Audit every canonical barcode and equivalent padded scan forms; add exact
   Fairlife serving and native review regression tests.
+
+## 2026-11-19 — Second offline UPC expansion
+
+- Refresh to the October 29 USDA release and recognize exact GRM/g and MLT/mL
+  aliases, increasing distinct local matches from 289,017 to 402,992.
+- Preserve freshness, missing-nutrient, mass/volume, manufacturer override and
+  public/private data boundaries; show source release from record provenance.
+- Record standing automatic Claude collaboration and obtain independent source review.

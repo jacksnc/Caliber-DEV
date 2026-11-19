@@ -1,3 +1,4 @@
+import CaliberCore
 import HeliosDesign
 import SwiftData
 import SwiftUI
@@ -866,12 +867,14 @@ struct FoodEntryV2NutritionOverviewCard: View {
 
       if let totals {
         VStack(spacing: HeliosTokens.space(1)) {
-          Text("\(NutritionInput.format(totals.calories, locale: locale)) calories")
-            .heliosFont(.display)
-            .multilineTextAlignment(.center)
-            .foregroundStyle(palette.text.primary.color)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier(caloriesIdentifier)
+          Text(
+            "\(UnitFormatting.number(totals.calories, locale: locale, fractionDigits: 2)) calories"
+          )
+          .heliosFont(.display)
+          .multilineTextAlignment(.center)
+          .foregroundStyle(palette.text.primary.color)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityIdentifier(caloriesIdentifier)
 
           if let portionSummary {
             Text(portionSummary)

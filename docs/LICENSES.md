@@ -63,6 +63,21 @@ The generated FoodDatabase.sqlite is 7,000,064 bytes, SHA256 `3ff4994f61ddb212fd
 
 `build_food_database.py` reproduces both outputs from pinned archives. Byte checks require the manifest's recorded SQLite writer version (3.54.0); logical SQLite reading is portable. Future data updates must use a reviewed new source manifest and compatible schema. Existing personal snapshots are independent; source updates do not recalculate a diary. Source removal/reconciliation across personal favorite exports remains backlog work. ThirdPartyNotices.txt includes both USDA releases; commercial/menu/media approvals remain separate and unresolved.
 
+## Current USDA Branded catalog — refreshed 2026-11-19
+
+The shipped Branded source supersedes the historical April subset below:
+[October 2026 CSV](https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-10-29.zip),
+451,954,262 bytes, downloaded from the official USDA index. Locally computed
+SHA-256: `17f1e52ea91854d8c6c266487597bf1dd6ce63441bfe27c9e61f64e2768440c7`.
+The same USDA public-domain/CC0-1.0 data terms apply. Current output: 402,991
+records, 81,235,968 bytes, SHA-256
+`60fef1396bddd64effabf50d88ea7c868df635f0d5d5618caec53d90f2d266fd`.
+Exact GRM/MLT unit-code meanings follow [GS1 T0055](https://gs1.se/en/guides/documentation/code-lists/t0055-unit-of-measure/).
+Only factual unit mappings are used; no GS1 text tables/media are redistributed.
+Manufacturer label overrides remain separate factual transcriptions; no package
+artwork, ingredients or marketing text is bundled. See the current manifest and
+`verification/UPC_UNIT_CODES_2026-11-19.md` for scope and exclusions.
+
 ## USDA Branded offline subset — imported 2026-10-15
 
 Source: [USDA Branded April 2026 CSV](https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-04-30.zip), 448,767,220 bytes, SHA256 `26050a5d03197469813754743a21ee0fad4ccf22b6aac2a995846a987719fc49`. USDA's FoodData Central public-domain/CC0-1.0 statement applies; source/record dates and attribution are retained. Data providers supply label information; USDA publication is not a product endorsement or current-label verification. [Current documentation](https://fdc.nal.usda.gov/GBFPD_Documentation/) explicitly distinguishes 100 g/100 mL and missing values.

@@ -1,5 +1,11 @@
 # Offline barcode collection — step 1
 
+Historical initial phase report. The current October source and 402,991-record
+bundle are documented in [the November 19 refresh](verification/UPC_UNIT_CODES_2026-11-19.md).
+The rebuild command below now targets the current pinned archive; the old April
+archive deliberately fails the current hash check.
+
+
 2026-10-15. Incremental Fuel work; full P0/release gates remain open.
 
 ## Plan
@@ -56,7 +62,7 @@ Mac Debug observation: full resource open/validation about 650 ms; 100 indexed l
 
 ```sh
 python3 -m unittest discover -s scripts -p 'test_build_packaged_database.py' -v
-python3 scripts/build_packaged_database.py --archive /path/to/FoodData_Central_branded_food_csv_2026-04-30.zip --check
+python3 scripts/build_packaged_database.py --archive /path/to/FoodData_Central_branded_food_csv_2026-10-29.zip --check
 python3 scripts/lint_foundation.py
 swift test --package-path Packages/CaliberFoundation --scratch-path /tmp/caliber-packaged-package
 xcodebuild test -project 'Caliber (DEV).xcodeproj' -scheme 'Caliber (DEV)' \

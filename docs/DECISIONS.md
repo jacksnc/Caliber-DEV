@@ -1,5 +1,17 @@
 # Decisions — Phase 0, 2026-10-07
 
+## Source unit codes and ongoing Claude review — 2026-11-19
+
+Refresh packaged reference data from the official October 29, 2026 USDA release.
+Accept only exact GS1 GRM→g and MLT→mL aliases alongside g/mL. Do not broaden
+unknown units, fill missing macros or restore older rows when the newest is
+ineligible. Keep 96 MB file bounds and raise the count ceiling to 500,000; current
+eligible count is 402,991. Existing manufacturer corrections retain precedence.
+
+The owner explicitly requested automatic continued Claude use for substantial
+Caliber tasks. Record that authorization in AGENTS.md; delegate bounded work in
+separate worktrees and review actual results before integration.
+
 ## Profile navigation menu — 2026-11-18
 
 Use the owner's grouped Profile references: identity card, Account, Goals &

@@ -23,3 +23,13 @@ hash, schema, freshness/ambiguity policy and completeness rules unchanged. The
 supplement continues to override exact variants. No private-data migration or
 online-provider activation. This supersedes the initial 50,000-product subset
 size, not its factual eligibility or privacy rules.
+
+## November 19, 2026 — October source and exact unit aliases
+
+Supersedes the same-day first expansion's source pin and row ceiling: current
+source is October 29, 2026, with SHA-256
+17f1e52ea91854d8c6c266487597bf1dd6ce63441bfe27c9e61f64e2768440c7.
+Recognize exact GRM→g and MLT→mL aliases per GS1 T0055, without density or serving
+inference. Current eligible count 402,991; ceiling 500,000; file bound remains
+near 96 MB. All unknown-unit, completeness and latest-version rules still apply.
+Current aggregate count after reviewed exact-GTIN overrides is 402,992.

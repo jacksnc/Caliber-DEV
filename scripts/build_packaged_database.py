@@ -474,7 +474,7 @@ def download(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, required=True, help="Pinned CSV ZIP outside the source tree")
-    parser.add_argument("--download", action="store_true", help="Download the pinned public ZIP first (about449MB)")
+    parser.add_argument("--download", action="store_true", help="Download the pinned public ZIP first (about452MB)")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--check", action="store_true", help="Rebuild and compare without replacing resources")

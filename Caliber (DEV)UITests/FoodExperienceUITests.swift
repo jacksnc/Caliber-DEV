@@ -202,6 +202,16 @@ final class FoodExperienceUITests: XCTestCase {
     XCTAssertEqual(app.staticTexts["diaryCalories"].label, "220.08 calories")
   }
 
+  @MainActor func testStandardUnitCodeProductOpensCorrectMassServingOffline() {
+    let app = launch()
+    openOfflineProduct("076808280081", in: app)
+    XCTAssertTrue(app.staticTexts["referenceFoodName"].label.contains("BARILLA"))
+    XCTAssertEqual(app.textFields["referenceGrams"].value as? String, "56")
+    reveal(app.staticTexts["referenceCalories"], in: app)
+    XCTAssertEqual(app.staticTexts["referenceCalories"].label, "199.92 calories")
+    snapshot("Standard GRM source code recovered as exact gram serving", app: app)
+  }
+
   @MainActor func testFairlifeUPCReviewUsesOneBottleAndEditableQuantityOffline() {
     let app = launch()
     openOfflineProduct("0811620021951", in: app)

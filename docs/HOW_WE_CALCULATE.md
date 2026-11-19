@@ -32,6 +32,16 @@ saved kcal/kJ display preference. The current calorie goal is labeled separately
 and does not change recorded values or the bar scale. The existing macro energy
 split and weight trend remain separate views.
 
+## Packaged-food source units — November 19, 2026
+
+The USDA importer maps GRM to grams and MLT to millilitres, the meanings given
+by GS1 T0055. Values are not multiplied during that normalization. Nutrients
+retain the source 100 g or 100 mL basis; a declared 56 g serving with 357 kcal
+per 100 g remains `357 × 56 / 100 = 199.92 kcal`. Unknown or contradictory units
+remain excluded, and millilitres do not become grams. Missing nutrients never
+become zero. A reviewed exact-product label can supersede an older public label;
+this does not recalculate existing personal diary snapshots.
+
 ## Future calculation principles
 
 Every estimate must show its method, source/version, input coverage and limitations. Missing is different from zero. A value users correct remains their value, with provenance retained. Display rounding must not silently alter stored amounts.

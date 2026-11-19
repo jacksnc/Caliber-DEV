@@ -1,5 +1,26 @@
 # Importing ordinary branded foods
 
+## Current catalog — second expansion, November 19, 2026
+
+The current bundle contains 402,991 eligible products from USDA's October 29,
+2026 Branded release, plus one additional identity in the reviewed supplement
+(402,992 distinct matches after exact-GTIN overrides). The new source and GS1
+unit-code normalization add 114,074 database GTINs compared with the prior
+April catalog; 98 previous IDs are absent under the newer source's eligibility
+rules. Existing diary snapshots are not changed. The database is 81,235,968 bytes.
+
+The importer now recognizes GRM as g and MLT as mL, following GS1 T0055. These
+are exact unit aliases, not density/serving estimates. GM/MG/IU/MC and missing
+units remain unsupported. Source serving quantity, calorie/macronutrient
+completeness and latest-version rules still apply. The October dataset alone
+with the old two-unit parser would yield 288,534 records; the alias-aware build
+yields 402,991. See `docs/evidence/packaged-import/unit-code-refresh.json`.
+
+The bounded reader/importer accepts at most 500,000 rows; file size remains
+bounded near 96 MB. The separate reviewed Fairlife/Oikos records retain priority.
+The historical convenience basket now has 5/6 local matches; this does not
+establish a market-wide hit rate or test optical camera behavior.
+
 ## Coverage expansion — November 19, 2026
 
 The offline barcode catalog now includes 289,015 eligible products from the same

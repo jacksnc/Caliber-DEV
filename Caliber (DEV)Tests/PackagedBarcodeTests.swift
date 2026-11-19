@@ -12,8 +12,8 @@ private func packagedFixture(basis: String = "g", quantity: Double = 50) -> Pack
     calories: 200, proteinGrams: 10, carbGrams: 25, fatGrams: 6,
     basisUnit: basis, servingQuantity: quantity, servingUnit: basis, servingLabel: nil,
     source: ReferenceCatalogSource(
-      id: "usda-branded:2026-04", name: "USDA FoodData Central", dataType: "Branded",
-      release: "2026-04", archiveURL: "https://fdc.nal.usda.gov/",
+      id: "usda-branded:2026-10", name: "USDA FoodData Central", dataType: "Branded",
+      release: "2026-10", archiveURL: "https://fdc.nal.usda.gov/",
       archiveSHA256: String(repeating: "0", count: 64), license: "CC0-1.0"))
 }
 
@@ -23,7 +23,7 @@ private func packagedFixture(basis: String = "g", quantity: Double = 50) -> Pack
   #expect(product.calories == 100 && product.proteinGrams == 5)
   #expect(product.carbGrams == 12.5 && product.fatGrams == 3)
   #expect(product.basisGrams == 50 && product.sourceRecordID == "123")
-  #expect(product.attribution.contains("2026-04"))
+  #expect(product.attribution.contains("Release 2026-10 · Published 2026-04-30"))
   let reference = FoodNutritionReference.barcode(product)
   #expect(reference.name == "Fixture Brand · Fictional label")
   #expect(try reference.portionTotals(grams: 75).calories == 150)
@@ -175,4 +175,24 @@ private final class LocalBarcodeFixture: BarcodeService {
       #expect(product.sourceURL.host == "fairlife.com")
     }
   }
+}
+
+/// Source CSV confirms GRM for FDC 2775632 and MLT for FDC 2678094.
+@MainActor @Test func realStandardUnitCodeRecordsKeepTheirSourceBasis() throws {
+  let databaseURL = try #require(
+    Bundle.main.url(forResource: "PackagedFoodDatabase", withExtension: "sqlite"))
+  let manifestURL = try #require(
+    Bundle.main.url(forResource: "PackagedFoodDatabaseManifest", withExtension: "json"))
+  let manifest = try #require(
+    JSONSerialization.jsonObject(with: Data(contentsOf: manifestURL)) as? [String: Any])
+  let hash = try #require(manifest["databaseSHA256"] as? String)
+  let database = try PackagedFoodCatalog(url: databaseURL, expectedSHA256: hash)
+  let mass = try #require(try database.product(gtin14: "00012700000075"))
+  #expect(mass.fdcID == 2_775_632 && mass.basisUnit == "g" && mass.servingQuantity == 56)
+  let massReview = try BundledBarcodeService.product(mass, requestedBarcode: mass.gtin14)
+  #expect(abs(massReview.calories - 199.92) < 1e-10 && massReview.basisGrams == 56)
+  let volume = try #require(try database.product(gtin14: "00811620021951"))
+  #expect(volume.fdcID == 2_678_094 && volume.basisUnit == "mL" && volume.servingQuantity == 414)
+  let volumeReview = try BundledBarcodeService.product(volume, requestedBarcode: volume.gtin14)
+  #expect(abs(volumeReview.calories - 169.74) < 1e-10 && volumeReview.basisGrams == nil)
 }
