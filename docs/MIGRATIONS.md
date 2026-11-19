@@ -1,5 +1,11 @@
 # Migration contract v1
 
+## Today streaks
+
+The opt-in is saved locally as `today.showNutritionStreaks.v1` and defaults to
+off. Counts are calculated from existing diary entries and goals. The private
+store schema stays at its current version.
+
 ## October source and unit-code refresh — 2026-11-19
 
 Replace the bundled public catalog and manifest. Public schema remains version

@@ -1,5 +1,14 @@
 # Caliber AI handoff
 
+## Today nutrition streaks — 2026-11-19
+
+Today has a seven-date strip using the selected week start. Tap Streaks to turn
+on separate food logging and macro goal streaks. The macro count ends yesterday
+and uses ±10% of current protein, carb and fat targets. Today’s status is
+provisional. Number-free mode and the calorie-floor pause protect
+the optional counts. The opt-in is local. See the calculation notes and
+`docs/parallel/today-streaks/SESSION.md` for verification and Claude’s review.
+
 ## Second UPC expansion and standing Claude preference — 2026-11-19
 
 The catalog now uses the official USDA October 29 release and exact GS1 GRM/g

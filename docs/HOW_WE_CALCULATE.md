@@ -18,6 +18,28 @@ Calories and macros are independently editable. The app preserves the entered or
 
 **Macro projection:** Today scales the logged mix to the combined energy implied by the three macro goals. This assumes you keep the same mix and reach that combined energy. Caliber starts projecting at 25% of the combined amount. It calls the projection on track when all three amounts land within 10% of their respective goals, including the endpoints. If a macro is already more than 10% above goal, or the combined amount is already reached, Today shows recorded values. Diary shows recorded progress for other dates and compares it with current goals. The score and projection need positive finite goals for all three macros and usable logged macros. Individual bars can show the logged amount or a balance against each available goal.
 
+## Today nutrition streaks
+
+The seven-day strip follows the selected week start and highlights the current local
+date. When streaks are enabled, a checkmark indicates that the logged grams of
+protein, carbs and fat each fall between 90% and 110% of their saved goals,
+including the endpoints. Each portion contributes its saved grams multiplied by
+the logged quantity. A logged day with unusable data cannot qualify for macro
+goals. Today’s marker updates from saved entries and reflects the day so far.
+
+The macro goal streak counts consecutive completed dates ending yesterday.
+Past dates are compared with current goals, so a goal change can change the
+count. All three goals must be positive. The independent logging streak counts
+consecutive local dates with at least one usable food entry. It starts from
+today when there is a log and from yesterday otherwise. A gap breaks the run.
+
+Streak counters and goal markers require opt-in. They pause when the saved
+calorie goal is below the applicable Caliber floor or when both of the last
+two completed days have usable logs totaling below that floor. The saved
+equation form determines the floor when available. Otherwise the pause uses
+Caliber’s lower floor. An empty day or partial today does not indicate low
+intake. Number-free mode hides the header and counters.
+
 ## Weekly nutrition overview — 2026-11-18
 
 Progress shows seven local calendar dates ending today. Each bar sums saved diary

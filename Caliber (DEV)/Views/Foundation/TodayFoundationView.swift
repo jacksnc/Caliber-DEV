@@ -16,7 +16,6 @@ struct TodayFoundationView: View {
   @Environment(\.heliosTheme) private var theme
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.calendar) private var calendar
-  @Environment(\.dynamicTypeSize) private var typeSize
   private struct MealLogRequest: Identifiable {
     let id = UUID()
     let meal: MealType
@@ -39,7 +38,7 @@ struct TodayFoundationView: View {
             "Today", identifier: "Today",
             overline: Text(day, format: .dateTime.weekday(.wide).month(.wide).day()),
             referenceLayout: true)
-          weekStrip
+          TodayStreakHeader(day: day, entries: diary, profile: profiles.first)
           TodayDeck(
             entries: today, profile: profiles.first, workouts: workouts,
             weights: weights, includesStack: stack.isEnabled, selection: $deckPage
@@ -70,37 +69,6 @@ struct TodayFoundationView: View {
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { day = .now }
-    }
-  }
-
-  private var weekStrip: some View {
-    let start = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day
-    return LazyVGrid(
-      columns: Array(
-        repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 4 : 7),
-      spacing: 8
-    ) {
-      ForEach(0..<7) { offset in
-        if let date = calendar.date(byAdding: .day, value: offset, to: start) {
-          let logged = diary.contains { calendar.isDate($0.date, inSameDayAs: date) }
-          let current = calendar.isDate(date, inSameDayAs: day)
-          VStack(spacing: 8) {
-            Text(date, format: .dateTime.weekday(.narrow)).font(.caption)
-              .fontWeight(current ? .bold : .regular)
-              .underline(current)
-            Image(systemName: logged ? "checkmark.circle.fill" : "circle")
-              .font(.title3)
-              .foregroundStyle(
-                current || logged
-                  ? theme.palette.accent.base.color : theme.palette.text.secondary.color)
-          }
-          .frame(maxWidth: .infinity, minHeight: 48)
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).month().day()))
-          .accessibilityValue(logged ? "Food logged" : "No food logged")
-          .accessibilityAddTraits(current ? .isSelected : [])
-        }
-      }
     }
   }
 
@@ -318,13 +286,15 @@ private struct TodayFuelCard: View {
       openDetails(metric)
     } label: {
       VStack(alignment: .leading, spacing: 10) {
-        Text(row.title).heliosFont(.bodyStrong)
+        Text(row.title).heliosFont(.bodyStrong).fixedSize(horizontal: false, vertical: true)
         (Text(figure(row).value) + Text(" ") + Text(figure(row).caption))
           .heliosFont(.bodyStrong)
           .monospacedDigit()
+          .fixedSize(horizontal: false, vertical: true)
         if let goal = row.goal {
           Text("\(number(row.eaten, digits: 0)) / \(number(goal, digits: 0)) \(row.unit) logged")
             .heliosFont(.caption)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(theme.palette.text.secondary.color)
           ProgressView(value: min(max(row.eaten / goal, 0), 1))
             .tint(row.color)

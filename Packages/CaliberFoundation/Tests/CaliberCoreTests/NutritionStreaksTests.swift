@@ -7,7 +7,6 @@ import Testing
 struct NutritionStreaksTests {
   private let goals = MacroGrams(protein: 100, carbs: 200, fat: 80)
 
-  // The local date changes during the UTC evening before this DST transition.
   private var calendar: Calendar {
     var value = Calendar(identifier: .gregorian)
     value.timeZone = TimeZone(identifier: "America/New_York")!
@@ -58,6 +57,28 @@ struct NutritionStreaksTests {
     #expect(withoutToday.macroGoalDays == 1)
   }
 
+  @Test func countsAcrossADayThatStartsAtOneAM() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
+    func localDay(_ day: Int) -> Date {
+      calendar.date(from: DateComponents(year: 2018, month: 11, day: day, hour: 12))!
+    }
+    #expect(calendar.component(.hour, from: calendar.startOfDay(for: localDay(4))) == 1)
+    let logs = (2...4).map {
+      NutritionStreaks.FoodLog(date: localDay($0), calories: 2_000, macros: goals)
+    }
+    let result = NutritionStreaks(
+      logs: logs, goals: goals, calorieGoal: 2_000, now: localDay(4), calendar: calendar)
+    #expect(result.loggingDays == 3)
+    #expect(result.macroGoalDays == 2)
+
+    let adjusted = NutritionStreaks(
+      logs: logs, goals: .init(protein: 150, carbs: 200, fat: 80), calorieGoal: 2_000,
+      now: localDay(4), calendar: calendar)
+    #expect(adjusted.loggingDays == 3)
+    #expect(adjusted.macroGoalDays == 0)
+  }
+
   @Test func missingGoalsAndInvalidLogsDoNotEarnMacroDays() {
     let result = NutritionStreaks(
       logs: [log(7, .nan), log(8, 0, 0, 0, calories: 0)],
@@ -69,11 +90,33 @@ struct NutritionStreaksTests {
     #expect(result.status(on: date(8)) == .logged)
   }
 
+  @Test func aBrokenEntryPreventsItsDayFromQualifyingForMacroGoals() {
+    let result = NutritionStreaks(
+      logs: [log(7), log(7, .nan), log(6)], goals: goals, calorieGoal: 2_000,
+      now: date(8), calendar: calendar)
+    #expect(result.loggingDays == 2)
+    #expect(result.macroGoalDays == 0)
+    #expect(result.status(on: date(7)) == .logged)
+    #expect(result.status(on: date(6), includesGoalStatus: false) == .logged)
+  }
+
+  @Test func pauseUsesTheSavedCoefficientsFloorWhenAvailable() {
+    let result = NutritionStreaks(
+      logs: [log(7)], goals: goals, calorieGoal: 1_400, coefficient: .plusFive,
+      now: date(8), calendar: calendar)
+    #expect(result.hidesStreaks && result.loggingDays == nil)
+    let atFloor = NutritionStreaks(
+      logs: [log(7, calories: 1_500), log(6, calories: 1_500)],
+      goals: goals, calorieGoal: 1_500, coefficient: .plusFive, now: date(8), calendar: calendar)
+    #expect(!atFloor.hidesStreaks && atFloor.loggingDays == 2)
+  }
+
   @Test func repeatedLowCompletedLogsPauseStreakPresentation() {
     let result = NutritionStreaks(
       logs: [log(6, calories: 700), log(7, calories: 600), log(8)],
       goals: goals, calorieGoal: 2_000, now: date(8), calendar: calendar)
     #expect(result.hidesStreaks)
+    #expect(result.loggingDays == nil && result.macroGoalDays == nil)
     #expect(result.status(on: date(8)) == .logged)
     let partial = NutritionStreaks(
       logs: [log(7, calories: 600), log(8, calories: 50)],

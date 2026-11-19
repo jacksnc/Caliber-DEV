@@ -219,7 +219,8 @@ struct FoundationRootView: View {
             in: container.mainContext, now: .now, calendar: runtime.settings.calendar,
             activeWorkout: ProcessInfo.processInfo.arguments.contains("--showcase-workout"),
             fractionalGoals: ProcessInfo.processInfo.arguments.contains(
-              "--profile-fractional-goals"))
+              "--profile-fractional-goals"),
+            macroStreak: ProcessInfo.processInfo.arguments.contains("--showcase-streaks"))
         }
       #endif
     } catch { failed = true }

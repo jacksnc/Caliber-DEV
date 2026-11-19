@@ -9,7 +9,7 @@
     /// `activeWorkout` adds a session in progress, for the workout screen's screenshot.
     static func seed(
       in context: ModelContext, now: Date, calendar: Calendar, activeWorkout: Bool = false,
-      fractionalGoals: Bool = false
+      fractionalGoals: Bool = false, macroStreak: Bool = false
     ) throws {
       guard try context.fetchCount(FetchDescriptor<UserProfile>()) == 0 else { return }
       context.insert(
@@ -53,7 +53,8 @@
           continue
         }
         let food = FoodItem(
-          name: "Fictional daily total", calories: kcal, proteinGrams: 148,
+          name: "Fictional daily total", calories: kcal,
+          proteinGrams: macroStreak && offset < 2 ? 180 : 148,
           carbGrams: 236, fatGrams: 71, servingDescription: "Synthetic chart fixture")
         context.insert(food)
         context.insert(DiaryEntry(date: date, mealType: .dinner, foodItem: food))

@@ -137,6 +137,55 @@ final class ThemeIntegrationUITests: XCTestCase {
     try audit(app, largeText: false)
   }
 
+  @MainActor func testTodayShowsSeparateLoggingAndCompletedMacroStreaks() throws {
+    try inspectTodayStreaks(theme: "graphite", largeText: false)
+  }
+
+  @MainActor func testTodayStreaksAtLargestText() throws {
+    try inspectTodayStreaks(theme: "frost", largeText: true)
+  }
+
+  @MainActor private func inspectTodayStreaks(theme: String, largeText: Bool) throws {
+    let app = launch(
+      theme: theme, largeText: largeText, showcase: true, extra: ["--showcase-streaks"])
+    let settings = app.buttons["todayStreaksSettings"]
+    XCTAssertTrue(settings.waitForExistence(timeout: 10))
+    let logging = app.descendants(matching: .any)["todayLoggingStreak"].firstMatch
+    let macros = app.descendants(matching: .any)["todayMacroStreak"].firstMatch
+
+    // Keep the test repeatable if a preceding QA run was interrupted while opted in.
+    settings.tap()
+    let toggle = app.switches["todayStreaksToggle"]
+    let done = app.buttons["todayStreaksDone"]
+    XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+    if toggle.value as? String == "1" {
+      toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+    }
+    done.tap()
+    XCTAssertFalse(logging.exists)
+    XCTAssertFalse(macros.exists)
+
+    settings.tap()
+    XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+    toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+    XCTAssertEqual(toggle.value as? String, "1")
+    done.tap()
+    XCTAssertTrue(logging.waitForExistence(timeout: 5))
+    XCTAssertTrue(logging.label.contains("7 days"), logging.label)
+    XCTAssertTrue(macros.label.contains("2 days"), macros.label)
+    let today = app.descendants(matching: .any)["todayNutritionWeekCurrentDay"].firstMatch
+    XCTAssertEqual(today.value as? String, "Food logged")
+    capture("\(theme)-Today-Streaks", app: app)
+    try audit(app, largeText: largeText)
+
+    reveal(settings, app: app)
+    settings.tap()
+    XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+    toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+    done.tap()
+    XCTAssertTrue(logging.waitForNonExistence(timeout: 5))
+  }
+
   @MainActor func testProfileMenuAtLargestText() throws {
     let app = launch(theme: "frost", largeText: true, showcase: true)
     app.openProfile()

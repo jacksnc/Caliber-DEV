@@ -1,5 +1,13 @@
 # Decisions — Phase 0, 2026-10-07
 
+## Today nutrition streaks
+
+Keep the current calendar week and the user’s week-start preference. The macro
+streak uses an inclusive ±10% range per macro, starts from yesterday and compares
+completed days against current saved targets. Count food logging independently.
+Keep counters optional and pause them in the low-logged-energy cases described
+in [the calculation notes](HOW_WE_CALCULATE.md#today-nutrition-streaks).
+
 ## Source unit codes and ongoing Claude review — 2026-11-19
 
 Refresh packaged reference data from the official October 29, 2026 USDA release.

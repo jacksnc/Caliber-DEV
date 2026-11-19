@@ -1,5 +1,11 @@
 # Changelog
 
+## Today nutrition streaks
+
+- Show weekday dates and logging status at the top of Today.
+- Add optional logging and macro goal streaks with a short in-app explanation.
+
+
 ## 2026-11-16 — Today Deck, scanner, and quick workout controls
 
 - Keep Fuel, Train, and Body in the Today Deck; Stack appears only when enabled. Named page buttons and swipe paging share saved log values.
