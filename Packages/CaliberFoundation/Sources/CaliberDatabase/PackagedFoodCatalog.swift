@@ -67,7 +67,7 @@ public final class PackagedFoodCatalog: Sendable {
   private let queue: DatabaseQueue
   private let source: ReferenceCatalogSource
   private static let maximumFileBytes = 96 * 1_024 * 1_024
-  private static let sourceID = "usda-branded:2026-04"
+  private static let sourceID = "usda-branded:2026-10"
 
   public init(url: URL, expectedSHA256: String) throws {
     guard url.isFileURL, Self.isSHA256(expectedSHA256) else {
@@ -166,7 +166,7 @@ public final class PackagedFoodCatalog: Sendable {
       try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM packaged_sources") == 1,
       let sourceRow = try Row.fetchOne(db, sql: "SELECT * FROM packaged_sources"),
       let count = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM packaged_products"),
-      (1...350_000).contains(count),
+      (1...500_000).contains(count),
       try Int.fetchOne(
         db, sql: "SELECT COUNT(*) FROM packaged_products WHERE typeof(fdc_id)!='integer'") == 0
     else { throw PackagedFoodCatalogError.invalidData }
@@ -178,10 +178,10 @@ public final class PackagedFoodCatalog: Sendable {
       archiveSHA256: sourceRow.decode(forColumn: "archive_sha256"),
       license: sourceRow.decode(forColumn: "license"))
     guard source.id == sourceID, source.name == "USDA FoodData Central",
-      source.dataType == "Branded", source.release == "2026-04", source.license == "CC0-1.0",
+      source.dataType == "Branded", source.release == "2026-10", source.license == "CC0-1.0",
       source.archiveURL
-        == "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-04-30.zip",
-      source.archiveSHA256 == "26050a5d03197469813754743a21ee0fad4ccf22b6aac2a995846a987719fc49"
+        == "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-10-29.zip",
+      source.archiveSHA256 == "17f1e52ea91854d8c6c266487597bf1dd6ce63441bfe27c9e61f64e2768440c7"
     else { throw PackagedFoodCatalogError.invalidData }
     var gtins: Set<String> = []
     var foodIDs: Set<Int> = []

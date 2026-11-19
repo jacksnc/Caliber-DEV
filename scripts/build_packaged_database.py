@@ -26,19 +26,19 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "Caliber (DEV)/Resources/PackagedFoodDatabase.sqlite"
 DEFAULT_MANIFEST = ROOT / "Caliber (DEV)/Resources/PackagedFoodDatabaseManifest.json"
-ARCHIVE_NAME = "FoodData_Central_branded_food_csv_2026-04-30.zip"
+ARCHIVE_NAME = "FoodData_Central_branded_food_csv_2026-10-29.zip"
 ARCHIVE_PREFIX = ARCHIVE_NAME.removesuffix(".zip") + "/"
 ARCHIVE_URL = "https://fdc.nal.usda.gov/fdc-datasets/" + ARCHIVE_NAME
-ARCHIVE_SHA256 = "26050a5d03197469813754743a21ee0fad4ccf22b6aac2a995846a987719fc49"
-SOURCE_ID = "usda-branded:2026-04"
-RELEASE = "2026-04"
-RELEASE_DAY = "2026-04-30"
+ARCHIVE_SHA256 = "17f1e52ea91854d8c6c266487597bf1dd6ce63441bfe27c9e61f64e2768440c7"
+SOURCE_ID = "usda-branded:2026-10"
+RELEASE = "2026-10"
+RELEASE_DAY = "2026-10-29"
 SCHEMA_VERSION = 1
 APPLICATION_ID = 1128352848
 MAX_ARCHIVE_BYTES = 500_000_000
 MAX_EXPANDED_BYTES = 3_500_000_000
 MAX_DATABASE_BYTES = 96_000_000
-MAX_PRODUCT_COUNT = 350_000
+MAX_PRODUCT_COUNT = 500_000
 MAX_SOURCE_ROWS = 3_000_000
 MEMBER_LIMITS = {"food.csv": 450_000_000, "branded_food.csv": 1_100_000_000,
                  "food_nutrient.csv": 1_700_000_000, "nutrient.csv": 100_000}
@@ -282,7 +282,9 @@ def product_metadata(row):
     brand = clean_text(raw_brand, 256) if raw_brand.strip() else ""
     if name is None or brand is None:
         return None, "missing_or_invalid_name_or_brand"
-    unit = {"g": "g", "ml": "mL"}.get(row["unit"].strip().casefold())
+    # Exact unit-code aliases, verified against GS1 T0055 (GRM=gram, MLT=millilitre).
+    # Reject ambiguous/non-equivalent source units rather than inferring a serving.
+    unit = {"g": "g", "grm": "g", "ml": "mL", "mlt": "mL"}.get(row["unit"].strip().casefold())
     quantity = number(row["quantity"], 0, 10_000, positive=True)
     if unit is None or quantity is None:
         return None, "unsupported_or_invalid_serving_basis"
@@ -509,7 +511,8 @@ def main():
                               "preparationStates": list(ALLOWED_PREPARATIONS),
                               "scope": "Eligible US-market records from the pinned release; not full retail, representative or popularity-ranked coverage"},
                 "nutrition": {"basis": "100 g or 100 mL, exactly as basis_unit", "energyPriority": [2048, 2047, 1008],
-                              "sourceUnitMapping": {"g": "g", "ml": "mL"}, "missingNutrients": "excluded, never zero-filled",
+                              "sourceUnitMapping": {"g": "g", "grm": "g", "ml": "mL", "mlt": "mL"},
+                              "unitCodeReference": "https://gs1.se/en/guides/documentation/code-lists/t0055-unit-of-measure/", "missingNutrients": "excluded, never zero-filled",
                               "volumePolicy": "No volume-to-mass or density inference"},
                 "audit": audit, "csvMembers": member_audits}
     manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()

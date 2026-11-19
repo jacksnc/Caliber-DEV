@@ -23,6 +23,7 @@ private func packagedFixture(basis: String = "g", quantity: Double = 50) -> Pack
   #expect(product.calories == 100 && product.proteinGrams == 5)
   #expect(product.carbGrams == 12.5 && product.fatGrams == 3)
   #expect(product.basisGrams == 50 && product.sourceRecordID == "123")
+  #expect(product.attribution.contains("2026-04"))
   let reference = FoodNutritionReference.barcode(product)
   #expect(reference.name == "Fixture Brand · Fictional label")
   #expect(try reference.portionTotals(grams: 75).calories == 150)
@@ -139,7 +140,7 @@ private final class LocalBarcodeFixture: BarcodeService {
   async throws
 {
   let prepared = await BundledBarcodeService.prepared()
-  #expect(prepared.count == 289_017)
+  #expect(prepared.count == 402_992)
   let service = try #require(prepared.service)
   let cereal = try await service.lookupFood(barcode: "016000482685")
   #expect(cereal.sourceRecordID == "2212186" && cereal.basisGrams == 28)

@@ -22,6 +22,17 @@ phase. Never stage unrelated files or use `git add -A` without inspecting every
 path first. If tasks are performed concurrently, use separate Git worktrees;
 never edit the same checkout from two agents at once.
 
+## Standing owner preference — Claude collaboration (2026-11-19)
+
+For substantial Caliber coding, data-pipeline, design or verification tasks,
+automatically involve Claude Code through the `claude-subagent` skill for a
+bounded independent implementation or review. The owner explicitly authorized
+ongoing delegation; do not ask again for each task. Use separate worktrees and
+exclusive write ownership, inspect actual results, and review/integrate them
+before declaring completion. Keep device/account operations with the lead. If
+Claude is unavailable or blocked, report that accurately and continue authorized
+independent work. Small conversational answers do not require a delegation.
+
 ## Active parallel pass 2
 
 While working on a branch assigned by `docs/parallel/pass2/README.md`, follow its

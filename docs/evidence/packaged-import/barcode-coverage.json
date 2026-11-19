@@ -1,9 +1,9 @@
 {
   "reviewedOn": "2026-11-19",
-  "catalogProducts": 289015,
-  "equivalentFormsChecked": 863127,
+  "catalogProducts": 402991,
+  "equivalentFormsChecked": 1200796,
   "invalidLocalGTINs": 0,
-  "sampleHits": 3,
+  "sampleHits": 5,
   "sampleSize": 6,
   "samples": [
     {
@@ -18,7 +18,7 @@
       "name": "Core Power chocolate 26 g 14 fl oz",
       "barcode": "811620021951",
       "identitySource": "https://www.target.com/p/-/A-78824043",
-      "bundledHit": false,
+      "bundledHit": true,
       "reviewedOverride": true,
       "resultingHit": true
     },
@@ -34,17 +34,17 @@
       "name": "Barilla spaghetti 16 oz",
       "barcode": "076808280081",
       "identitySource": "https://www.target.com/p/-/A-13156213",
-      "bundledHit": false,
+      "bundledHit": true,
       "reviewedOverride": false,
-      "resultingHit": false
+      "resultingHit": true
     },
     {
       "name": "Jif creamy peanut butter 16 oz",
       "barcode": "051500255162",
       "identitySource": "https://www.azdhs.gov/documents/prevention/azwic/vendors/arizona-wic-foods-database.pdf?v=20221108",
-      "bundledHit": false,
+      "bundledHit": true,
       "reviewedOverride": false,
-      "resultingHit": false
+      "resultingHit": true
     },
     {
       "name": "Honey Nut Cheerios 17 oz",

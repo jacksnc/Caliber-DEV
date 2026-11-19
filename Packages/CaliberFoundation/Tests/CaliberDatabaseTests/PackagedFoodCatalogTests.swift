@@ -56,17 +56,17 @@ private func packagedFixture(count: Int = 3, hasForeignKey: Bool = true) throws 
           calories REAL,protein_g REAL,carbohydrate_g REAL,fat_g REAL,basis_unit TEXT NOT NULL,
           serving_quantity REAL,serving_unit TEXT,serving_label TEXT,source_id TEXT NOT NULL \(hasForeignKey ? "REFERENCES packaged_sources(id)" : ""));
         INSERT INTO packaged_metadata VALUES ('schema_version','1');
-        INSERT INTO packaged_sources VALUES ('usda-branded:2026-04','USDA FoodData Central','Branded','2026-04',
-          'https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-04-30.zip',
-          '26050a5d03197469813754743a21ee0fad4ccf22b6aac2a995846a987719fc49','CC0-1.0');
+        INSERT INTO packaged_sources VALUES ('usda-branded:2026-10','USDA FoodData Central','Branded','2026-10',
+          'https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-10-29.zip',
+          '17f1e52ea91854d8c6c266487597bf1dd6ce63441bfe27c9e61f64e2768440c7','CC0-1.0');
         """
     )
     for index in 1...max(count, 1) where count > 0 {
       let volume = index == 2
       try db.execute(
         sql: """
-          INSERT INTO packaged_products VALUES (?,?,?,?,'2026-04-30',?,200.25,10.125,20.5,3.75,?,?,?,?,
-            'usda-branded:2026-04')
+          INSERT INTO packaged_products VALUES (?,?,?,?,'2026-10-29',?,200.25,10.125,20.5,3.75,?,?,?,?,
+            'usda-branded:2026-10')
           """,
         arguments: [
           packagedGTIN(index), index, "Fictional packaged food \(index)",
@@ -100,7 +100,7 @@ private func packagedFixture(count: Int = 3, hasForeignKey: Bool = true) throws 
   #expect(mass.fdcID == 1)
   #expect(mass.name == "Fictional packaged food 1")
   #expect(mass.brand == "Fictional Brand")
-  #expect(mass.publicationDate == "2026-04-30")
+  #expect(mass.publicationDate == "2026-10-29")
   #expect(mass.modifiedDate == "2024-02-29")
   #expect(mass.calories == 200.25)
   #expect(mass.proteinGrams == 10.125)
@@ -110,9 +110,9 @@ private func packagedFixture(count: Int = 3, hasForeignKey: Bool = true) throws 
   #expect(mass.servingQuantity == 28.5)
   #expect(mass.servingUnit == "g")
   #expect(mass.servingLabel == "1 fictional source serving")
-  #expect(mass.source.id == "usda-branded:2026-04")
+  #expect(mass.source.id == "usda-branded:2026-10")
   #expect(mass.source.dataType == "Branded")
-  #expect(mass.source.release == "2026-04")
+  #expect(mass.source.release == "2026-10")
   #expect(mass.source.license == "CC0-1.0")
   let volume = try #require(try catalog.product(gtin14: packagedGTIN(2)))
   #expect(volume.basisUnit == "mL")
@@ -205,7 +205,7 @@ func packagedCatalogRejectsNoncanonicalLookupWithoutSQLInterpolation(_ code: Str
   "UPDATE packaged_products SET name='' WHERE fdc_id=1",
   "UPDATE packaged_products SET publication_date='' WHERE fdc_id=1",
   "UPDATE packaged_products SET publication_date='2026-02-29' WHERE fdc_id=1",
-  "UPDATE packaged_products SET publication_date='2026-04-30T12:00:00Z' WHERE fdc_id=1",
+  "UPDATE packaged_products SET publication_date='2026-10-29T12:00:00Z' WHERE fdc_id=1",
   "UPDATE packaged_products SET modified_date='2026-13-01' WHERE fdc_id=1",
   "UPDATE packaged_products SET calories=-1 WHERE fdc_id=1",
   "UPDATE packaged_products SET calories=1000.1 WHERE basis_unit='g'",
@@ -281,7 +281,7 @@ func packagedCatalogRejectsMalformedRowsSchemaAndProvenanceWithMatchingHash(_ mu
       sql: "UPDATE packaged_products SET serving_label=? WHERE fdc_id=1", arguments: [excessive])
   }
   #expect(throws: PackagedFoodCatalogError.invalidData) { try fixture.open() }
-  let tooMany = try packagedFixture(count: 350_001)
+  let tooMany = try packagedFixture(count: 500_001)
   defer { try? FileManager.default.removeItem(at: tooMany.directory) }
   #expect(throws: PackagedFoodCatalogError.invalidData) { try tooMany.open() }
 }

@@ -1,5 +1,20 @@
 # Caliber AI handoff
 
+## Second UPC expansion and standing Claude preference — 2026-11-19
+
+The catalog now uses the official USDA October 29 release and exact GS1 GRM/g
+and MLT/mL aliases. Database: 402,991 records, 81,235,968 bytes; combined local
+identities including reviewed label overrides: 402,992. From the prior database,
+114,074 GTINs are added and 98 are absent under the newer source's eligibility
+rules. No stale fallback, missing nutrient filling, mass/volume conversion,
+provider activation or personal-log change. Source banner follows the record's
+release rather than a hardcoded month.
+
+30 Python tests, packaged-reader tests, all app units and the full GTIN audit
+pass. Native review UI and Claude source review are next. See batch
+`docs/parallel/upc-unit-codes/`. The owner explicitly requested automatic ongoing
+Claude collaboration; the standing preference is recorded in AGENTS.md.
+
 ## UPC library expansion — 2026-11-19
 
 Public packaged catalog expanded from 50,000 to 289,015 eligible pinned USDA

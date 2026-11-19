@@ -137,8 +137,19 @@ class NutritionAndPortionTests(unittest.TestCase):
         self.assertNotIn("serving_grams", result)
         self.assertEqual(result["calories"], 400)
 
+    def test_standard_grm_and_mlt_codes_keep_exact_mass_and_volume_basis(self):
+        for source_unit, expected_unit in [("GRM", "g"), ("grm", "g"), ("MLT", "mL"), ("mlt", "mL")]:
+            source = branded()
+            source.update(serving_size_unit=source_unit, serving_size="56")
+            candidates, audit = metadata(brands=[source])
+            result = importer.complete_products(candidates, importer.gather_nutrition(nutrients(), candidates), audit)[0]
+            self.assertEqual(result["basis_unit"], expected_unit)
+            self.assertEqual((result["serving_quantity"], result["serving_unit"]), (56, expected_unit))
+            self.assertEqual(result["calories"], 400)
+            self.assertNotIn("serving_grams", result)
+
     def test_no_guess_for_unknown_units_nonpositive_and_nonfinite_servings(self):
-        for key, value in (("serving_size_unit", "oz"), ("serving_size_unit", "IU"), ("serving_size_unit", "GRM"),
+        for key, value in (("serving_size_unit", "oz"), ("serving_size_unit", "IU"), ("serving_size_unit", "GM"),
                            ("serving_size", "0"), ("serving_size", "NaN"), ("serving_size", "Infinity"), ("serving_size", "10001")):
             source = branded()
             source[key] = value
@@ -286,7 +297,7 @@ class DeterminismAndArchiveTests(unittest.TestCase):
             for (gtin,) in db.execute("SELECT gtin14 FROM packaged_products"):
                 self.assertEqual(importer.canonical_gtin(gtin), gtin)
         self.assertGreater(manifest["productCount"], 250_000)
-        self.assertLessEqual(manifest["productCount"], 350_000)
+        self.assertLessEqual(manifest["productCount"], 500_000)
 
 
 if __name__ == "__main__":

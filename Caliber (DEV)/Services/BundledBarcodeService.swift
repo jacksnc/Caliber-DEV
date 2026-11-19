@@ -23,7 +23,7 @@ struct BundledBarcodeService: BarcodeService {
         (1...100_000).contains(size),
         let data = try? Data(contentsOf: manifestURL),
         let manifest = try? JSONDecoder().decode(PackagedManifest.self, from: data),
-        manifest.schemaVersion == 1, (1...350_000).contains(manifest.productCount)
+        manifest.schemaVersion == 1, (1...500_000).contains(manifest.productCount)
       else { return (nil, nil) }
       let hash = manifest.databaseSHA256
       let count = manifest.productCount
@@ -107,9 +107,9 @@ struct BundledBarcodeService: BarcodeService {
       basisGrams: source.basisUnit == "g" ? quantity : nil,
       sourceURL: url, sourceName: "USDA Branded",
       attribution:
-        "USDA FoodData Central · Branded Foods · April 2026 · Published \(source.publicationDate)",
+        "USDA FoodData Central · Branded Foods · Release \(source.source.release) · Published \(source.publicationDate)",
       sourceNote:
-        "USDA label reference from April 2026. Compare the product, preparation, serving and nutrition with your current package. Volume servings are not converted to grams.",
+        "USDA label reference from release \(source.source.release). Compare the product, preparation, serving and nutrition with your current package. Volume servings are not converted to grams.",
       sourceRecordID: String(source.fdcID))
   }
 }
