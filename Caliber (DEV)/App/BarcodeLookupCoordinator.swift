@@ -28,6 +28,13 @@ final class BarcodeLookupCoordinator: ObservableObject {
   @Published private(set) var isBusy = false
   @Published private(set) var product: BarcodeNutritionProduct?
   @Published private(set) var message: String?
+  /// The normalized code of the last lookup that finished, found or not (wrong match, not found,
+  /// offline, failed or waiting for permission). Nil while busy, after a cancel, or for an
+  /// invalid code. The screen offers to remember a label only for this exact code.
+  @Published private(set) var completedCode: String?
+  /// The person's saved labels on this device, checked before every catalog. Local only, so
+  /// an offline-only setup stays offline.
+  var personalLookup: (@MainActor (String) -> BarcodeNutritionProduct?)?
   let isConfigured: Bool
   let offlineFoodCount: Int?
   let offlineMessage: String?
@@ -94,10 +101,12 @@ final class BarcodeLookupCoordinator: ObservableObject {
     isBusy = false
     product = nil
     message = nil
+    completedCode = nil
   }
   func lookup(_ raw: String) async {
     guard !Task.isCancelled, !isBusy else { return }
     product = nil
+    completedCode = nil
     guard let code = try? BarcodeValue.normalize(raw) else {
       message = BarcodeLookupError.invalidBarcode.errorDescription
       return
@@ -114,6 +123,7 @@ final class BarcodeLookupCoordinator: ObservableObject {
         throw BarcodeLookupError.invalidResponse
       }
       product = result
+      completedCode = code
     } catch is CancellationError {
       // Canceled screens cannot publish a late result.
     } catch {
@@ -121,6 +131,7 @@ final class BarcodeLookupCoordinator: ObservableObject {
       message =
         (error as? BarcodeLookupError)?.errorDescription
         ?? BarcodeLookupError.providerUnavailable.errorDescription
+      completedCode = code
     }
     if generation == attempt { isBusy = false }
   }
@@ -128,6 +139,8 @@ final class BarcodeLookupCoordinator: ObservableObject {
   private func findProduct(code: String, attempt: UUID) async throws -> (
     BarcodeNutritionProduct, Bool
   ) {
+    // The person's own label for this exact package comes first, on this device.
+    if let personal = personalLookup?(code) { return (personal, false) }
     if let offlineService {
       do {
         return (try await offlineService.lookupFood(barcode: code), false)

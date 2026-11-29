@@ -3,6 +3,7 @@ import SwiftUI
 
 struct BarcodeFoodLookupView: View {
   @EnvironmentObject private var runtime: FoundationRuntime
+  @Environment(\.modelContext) private var modelContext
   let mealType: MealType
   let date: Date
   init(mealType: MealType = .snack, date: Date = .now) {
@@ -21,7 +22,12 @@ struct BarcodeFoodLookupView: View {
     .navigationTitle("Barcode")
     .task {
       if coordinator == nil {
-        coordinator = await BarcodeLookupCoordinator.configured(runtime: runtime)
+        let configured = await BarcodeLookupCoordinator.configured(runtime: runtime)
+        // Saved labels are checked on this device before any catalog, including in the camera.
+        configured.personalLookup = { [modelContext] code in
+          PersonalBarcodeFoodStore.find(code, in: modelContext)?.product
+        }
+        coordinator = configured
       }
     }
   }
@@ -43,6 +49,19 @@ private struct BarcodeLookupContent: View {
   @Environment(\.dismiss) private var dismiss
   @State private var lookupTask: Task<Void, Never>?
   @FocusState private var codeHasFocus: Bool
+  /// The exact code the saved-label form was opened for.
+  @State private var rememberTarget: RememberedCode?
+  /// The camera handed back the code it just looked up; keep that finished lookup.
+  @State private var keepsScannerLookup = false
+  @State private var personalStatus: String?
+
+  /// The finished lookup's code, only while the field still holds that same code.
+  private var rememberableCode: String? {
+    guard let completed = coordinator.completedCode, !coordinator.isBusy,
+      (try? BarcodeValue.normalize(code)) == completed
+    else { return nil }
+    return completed
+  }
 
   var body: some View {
     Form {
@@ -105,6 +124,7 @@ private struct BarcodeLookupContent: View {
         Section {
           Button("Look Up Food") {
             codeHasFocus = false
+            personalStatus = nil
             lookupTask?.cancel()
             lookupTask = Task { await coordinator.lookup(code) }
           }.disabled(!BarcodeValue.isValid(code) || coordinator.isBusy)
@@ -113,9 +133,12 @@ private struct BarcodeLookupContent: View {
           if let message = coordinator.message {
             Text(message).accessibilityIdentifier("barcodeLookupMessage")
           }
+          if let personalStatus {
+            Text(personalStatus).accessibilityIdentifier("barcodePersonalStatus")
+          }
         }
         if let product = coordinator.product {
-          Section("Product Found") {
+          Section(product.isPersonal ? PersonalBarcodeFood.sourceName : "Product Found") {
             // Look book: the camera's product sheet, here as a card, so a typed code and a
             // scanned one read alike. It only opens the editable review; saving happens there.
             ScannedProductPanel(
@@ -126,7 +149,28 @@ private struct BarcodeLookupContent: View {
               showsReview = true
             }
             .caliberCardRow()
-            .id(product.barcode)
+            .id(product.barcode + (product.isPersonal ? ":personal" : ""))
+          }
+        }
+        if let rememberable = rememberableCode {
+          Section {
+            if coordinator.product?.isPersonal == true {
+              Button("Edit or Remove Saved Label") {
+                rememberTarget = RememberedCode(id: rememberable)
+              }
+              .frame(minHeight: 48).accessibilityIdentifier("barcodeEditSaved")
+              Text("You saved this label for this exact barcode on this device.")
+                .font(.footnote)
+            } else {
+              Button("Remember This Barcode") {
+                rememberTarget = RememberedCode(id: rememberable)
+              }
+              .frame(minHeight: 48).accessibilityIdentifier("barcodeRemember")
+              Text(
+                "Wrong or missing product? Check the label on your package and save it for this code. Nothing is logged."
+              )
+              .font(.footnote)
+            }
           }
         }
         Section {
@@ -147,7 +191,15 @@ private struct BarcodeLookupContent: View {
     }
     .fullScreenCover(isPresented: $showsScanner, onDismiss: openRequestedReview) {
       BarcodeScannerView(
-        onScanned: { value in code = value },
+        onScanned: { value in
+          // A code the camera already looked up keeps that result, so it can be remembered.
+          if value != code, coordinator.completedCode != nil,
+            (try? BarcodeValue.normalize(value)) == coordinator.completedCode
+          {
+            keepsScannerLookup = true
+          }
+          code = value
+        },
         onSwitchMode: { mode in
           if mode == .search {
             // Back to food search, which this screen was opened from.
@@ -179,7 +231,20 @@ private struct BarcodeLookupContent: View {
           portion: reviewPortion.map { (choiceID: $0.choiceID, amount: $0.amount) })
       }
     }
+    .sheet(item: $rememberTarget) { target in
+      NavigationStack {
+        PersonalBarcodeFoodView(
+          barcode: target.id, mealType: mealType, date: date,
+          onSaved: { personalLabelChanged(target.id, removed: false) },
+          onRemoved: { personalLabelChanged(target.id, removed: true) })
+      }
+    }
     .onChange(of: code) { _, _ in
+      personalStatus = nil
+      if keepsScannerLookup {
+        keepsScannerLookup = false
+        return
+      }
       lookupTask?.cancel()
       coordinator.cancel()
     }
@@ -197,4 +262,24 @@ private struct BarcodeLookupContent: View {
     reviewAfterScanner = false
     showsReview = true
   }
+
+  /// A saved label for `savedCode` changed. Only the screen still showing that same code
+  /// refreshes; a saved label is found on this device, so the refresh never goes online.
+  private func personalLabelChanged(_ savedCode: String, removed: Bool) {
+    guard (try? BarcodeValue.normalize(code)) == savedCode else { return }
+    lookupTask?.cancel()
+    coordinator.cancel()
+    if removed {
+      // Looking up again is the person's choice, so a removal never sends the code anywhere.
+      personalStatus = "Saved label removed. Look up the code again to check the product sources."
+    } else {
+      personalStatus = nil
+      lookupTask = Task { await coordinator.lookup(savedCode) }
+    }
+  }
+}
+
+/// The code a saved-label form was opened for, as the item its sheet presents.
+private struct RememberedCode: Identifiable {
+  let id: String
 }

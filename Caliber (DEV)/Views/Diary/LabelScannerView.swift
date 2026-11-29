@@ -8,6 +8,9 @@ import UIKit
 struct LabelScannerView: View {
   let mealType: MealType
   let date: Date
+  /// When set, "Use These Values" returns the read values to the caller (the saved-label form
+  /// for a barcode) instead of opening the manual food form.
+  var onUseValues: ((FoodEntryPrefill) -> Void)? = nil
   @Environment(\.locale) private var locale
   @Environment(\.heliosTheme) private var theme
   @State private var pickerItem: PhotosPickerItem?
@@ -108,7 +111,11 @@ struct LabelScannerView: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       Button {
-        prefill = result.prefill
+        if let onUseValues {
+          onUseValues(result.prefill)
+        } else {
+          prefill = result.prefill
+        }
       } label: {
         Text("Use These Values").fixedSize(horizontal: false, vertical: true).frame(
           maxWidth: .infinity)

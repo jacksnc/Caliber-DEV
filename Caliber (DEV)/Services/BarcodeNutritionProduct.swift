@@ -19,6 +19,8 @@ struct BarcodeNutritionProduct: Equatable, Sendable {
   var sourceNote =
     "Product data can be incomplete or outdated. Compare the nutrition, preparation and serving with your current package before adding."
   var sourceRecordID: String? = nil
+  /// The person's own saved label for this code (`PersonalBarcodeFood`), not a catalog record.
+  var isPersonal = false
 }
 
 enum BarcodeLookupError: LocalizedError, Equatable {
