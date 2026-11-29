@@ -1,0 +1,345 @@
+import HeliosDesign
+import SwiftData
+import SwiftUI
+
+/// Every cooked batch, including batches whose saved recipe was later deleted.
+struct CookedRecipeBatchesView: View {
+  @Environment(\.locale) private var locale
+  @Query(sort: \CookedRecipeBatch.createdAt, order: .reverse) private var batches:
+    [CookedRecipeBatch]
+  @Query(filter: #Predicate<DiaryEntry> { $0.cookedBatchID != nil }) private var linked:
+    [DiaryEntry]
+  let mealType: MealType
+  let date: Date
+
+  var body: some View {
+    List {
+      Group {
+        if batches.isEmpty {
+          ContentUnavailableView(
+            "No Cooked Batches", systemImage: "scalemass",
+            description: Text(
+              "Swipe right on a saved recipe in My Meals and choose Start Batch after you cook it."))
+        }
+        section("Active", batches.filter { $0.finishedAt == nil })
+        section("Finished", batches.filter { $0.finishedAt != nil })
+      }
+      .listRowBackground(CaliberRowBackground())
+    }
+    .caliberScreen()
+    .navigationTitle("Cooked Batches")
+  }
+
+  @ViewBuilder private func section(_ title: String, _ rows: [CookedRecipeBatch]) -> some View {
+    if !rows.isEmpty {
+      Section(title) {
+        ForEach(rows) { batch in
+          NavigationLink {
+            CookedBatchDetailView(batch: batch, mealType: mealType, date: date)
+          } label: {
+            VStack(alignment: .leading, spacing: 4) {
+              Text(batch.recipeName)
+              Text(CookedBatchText.summary(batch, usage(batch), locale: locale))
+                .font(.footnote).foregroundStyle(.secondary)
+            }.frame(minHeight: 48)
+          }
+          .accessibilityIdentifier("cookedBatch-" + batch.id.uuidString)
+        }
+      }
+    }
+  }
+
+  private func usage(_ batch: CookedRecipeBatch) -> CookedBatchUsage {
+    CookedRecipeBatchEditor.usage(for: batch, entries: linked)
+  }
+}
+
+/// State of one batch, a reviewed log action, and shared/discarded corrections.
+struct CookedBatchDetailView: View {
+  @Environment(\.locale) private var locale
+  @Environment(\.modelContext) private var context
+  let batch: CookedRecipeBatch
+  @Query private var entries: [DiaryEntry]
+  @State private var mealType: MealType
+  @State private var date: Date
+  @State private var amount = ""
+  @State private var shared: String
+  @State private var discarded: String
+  @State private var status: String?
+  @State private var error: String?
+
+  init(batch: CookedRecipeBatch, mealType: MealType, date: Date) {
+    self.batch = batch
+    let batchID: UUID? = batch.id
+    _entries = Query(
+      filter: #Predicate<DiaryEntry> { $0.cookedBatchID == batchID },
+      sort: \DiaryEntry.date)
+    _mealType = State(initialValue: mealType)
+    _date = State(initialValue: date)
+    _shared = State(initialValue: NutritionInput.format(batch.sharedAmount))
+    _discarded = State(initialValue: NutritionInput.format(batch.discardedAmount))
+  }
+
+  private var usage: CookedBatchUsage {
+    CookedRecipeBatchEditor.usage(for: batch, entries: entries)
+  }
+  private var unit: String { batch.basis.unitLabel }
+  private var amountValue: Double? { NutritionInput.quantity(amount, locale: locale) }
+  private var exceedsRemaining: Bool {
+    guard let amountValue else { return false }
+    return CookedRecipeBatchEditor.exceeds(usage.used + amountValue, usage.total)
+  }
+  private var review: MacroTotals? {
+    guard let amountValue, !exceedsRemaining else { return nil }
+    let totals = batch.perUnit.scaled(by: amountValue)
+    return totals.isValid ? totals : nil
+  }
+
+  var body: some View {
+    Form {
+      Group {
+        stateSection
+        if batch.finishedAt == nil { logSection }
+        correctionSection
+        servingsSection
+        Section {
+          Button(batch.finishedAt == nil ? "Finish Batch" : "Reopen Batch") {
+            perform {
+              try CookedRecipeBatchEditor.setFinished(
+                batch.finishedAt == nil, batch: batch, in: context)
+              return nil
+            }
+          }
+          .frame(minHeight: 48)
+          .accessibilityIdentifier("cookedBatchFinish")
+        } footer: {
+          Text("Finishing hides the batch from Active. Logged servings stay in your diary.")
+        }
+        if let status {
+          Section {
+            Label(status, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+              .accessibilityIdentifier("cookedBatchStatus")
+          }
+        }
+        if let error { Section { Text(error).foregroundStyle(.red) } }
+      }
+      .listRowBackground(CaliberRowBackground())
+    }
+    .caliberScreen()
+    .scrollDismissesKeyboard(.interactively)
+    .navigationTitle(batch.recipeName)
+  }
+
+  private var stateSection: some View {
+    Section {
+      Text("\(CookedBatchText.amount(usage.remaining, unit, locale)) left")
+        .font(.headline).accessibilityIdentifier("cookedBatchRemaining")
+      LabeledContent("Batch", value: CookedBatchText.amount(usage.total, unit, locale))
+      LabeledContent("Eaten", value: CookedBatchText.amount(usage.eaten, unit, locale))
+      LabeledContent("Shared", value: CookedBatchText.amount(usage.shared, unit, locale))
+      LabeledContent("Discarded", value: CookedBatchText.amount(usage.discarded, unit, locale))
+      if usage.excess > 0 {
+        Text(
+          "Logged, shared and discarded amounts are \(CookedBatchText.amount(usage.excess, unit, locale)) more than this batch. Lower a serving in the diary or correct the shared and discarded amounts below."
+        )
+        .font(.footnote).foregroundStyle(.red)
+        .accessibilityIdentifier("cookedBatchExcess")
+      }
+    } header: {
+      Text("What's Left")
+    } footer: {
+      Text(
+        "\(batch.basis.displayName) and whole-batch nutrition (\(NutritionInput.format(batch.calories, locale: locale)) cal) were saved when this batch started \(batch.createdAt.formatted(date: .abbreviated, time: .omitted)). Editing or deleting the recipe doesn't change them."
+      )
+    }
+  }
+
+  private var logSection: some View {
+    Section {
+      RecipeNumberField(
+        batch.basis == .cookedGrams ? "Cooked weight (g)" : "Portions",
+        text: $amount, identifier: "cookedBatchAmount")
+      if let review, let amountValue {
+        Text("\(NutritionInput.format(review.calories, locale: locale)) calories")
+          .font(.headline).accessibilityIdentifier("cookedBatchReviewCalories")
+        FoodEntryPass2MacroSummaryRow(totals: review)
+        Text(
+          "Leaves \(CookedBatchText.amount(max(0, usage.remaining - amountValue), unit, locale))."
+        )
+        .font(.footnote).foregroundStyle(.secondary)
+      } else if exceedsRemaining {
+        Text("Only \(CookedBatchText.amount(usage.remaining, unit, locale)) is left.")
+          .font(.footnote).foregroundStyle(.red)
+      }
+      Picker("Meal", selection: $mealType) {
+        ForEach(MealType.allCases) { Text($0.displayName).tag($0) }
+      }
+      .accessibilityIdentifier("cookedBatchMeal")
+      DatePicker("Date", selection: $date, displayedComponents: .date)
+        .accessibilityIdentifier("cookedBatchDate")
+      Button("Add to Diary") {
+        guard let amountValue else { return }
+        perform {
+          try CookedRecipeBatchEditor.log(
+            amount: amountValue, from: batch, date: date, mealType: mealType, in: context)
+          amount = ""
+          return "Added to \(mealType.displayName)"
+        }
+      }
+      .buttonStyle(.heliosPrimary)
+      .disabled(review == nil)
+      .accessibilityIdentifier("cookedBatchLog")
+    } header: {
+      Text("Log a Serving")
+    } footer: {
+      Text("Review the amount before adding it. Diary edits and deletions update this batch.")
+    }
+  }
+
+  private var correctionSection: some View {
+    Section {
+      RecipeNumberField("Shared (\(unit))", text: $shared, identifier: "cookedBatchShared")
+      RecipeNumberField(
+        "Discarded (\(unit))", text: $discarded, identifier: "cookedBatchDiscarded")
+      Button("Save Shared and Discarded") {
+        guard let sharedValue = NutritionInput.number(shared, locale: locale),
+          let discardedValue = NutritionInput.number(discarded, locale: locale)
+        else {
+          error = CookedRecipeBatchEditor.BatchError.invalidAmount.localizedDescription
+          return
+        }
+        perform {
+          try CookedRecipeBatchEditor.record(
+            shared: sharedValue, discarded: discardedValue, for: batch, in: context)
+          return "Batch updated"
+        }
+      }
+      .frame(minHeight: 48)
+      .accessibilityIdentifier("cookedBatchSaveCorrections")
+    } header: {
+      Text("Shared or Discarded")
+    } footer: {
+      Text("These amounts aren't added to your diary. Enter the corrected total to fix a mistake.")
+    }
+  }
+
+  @ViewBuilder private var servingsSection: some View {
+    if !entries.isEmpty {
+      Section("Logged Servings") {
+        ForEach(entries) { entry in
+          LabeledContent(
+            "\(entry.date.formatted(date: .abbreviated, time: .omitted)) · \(entry.mealType.displayName)",
+            value: CookedBatchText.amount(entry.quantity, unit, locale))
+        }
+      }
+    }
+  }
+
+  /// Runs one editor write and shows its result. Each editor undoes only its
+  /// own change on failure, so other unsaved work in the app is kept.
+  private func perform(_ action: () throws -> String?) {
+    do {
+      status = try action()
+      error = nil
+    } catch {
+      status = nil
+      self.error = error.localizedDescription
+    }
+  }
+}
+
+/// Starts a batch from one complete saved recipe. The cooked weight or portion
+/// count must be entered for this cook; it is never prefilled or inferred.
+struct StartCookedBatchView: View {
+  @Environment(\.locale) private var locale
+  @Environment(\.modelContext) private var context
+  @Environment(\.dismiss) private var dismiss
+  let meal: SavedMeal
+  @State private var basis: CookedBatchBasis = .cookedGrams
+  @State private var total = ""
+  @State private var error: String?
+
+  private var nutrition: MacroTotals? { try? RecipeEditor.batch(for: meal).totals }
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Group {
+          Section {
+            if let nutrition {
+              Text("\(NutritionInput.format(nutrition.calories, locale: locale)) calories")
+                .font(.headline)
+              FoodEntryPass2MacroSummaryRow(totals: nutrition)
+            } else {
+              Text("Edit this recipe so every ingredient has complete nutrition first.")
+                .foregroundStyle(.red)
+            }
+          } header: {
+            Text("Whole Recipe")
+          } footer: {
+            Text("The batch keeps this nutrition and name even if you edit the recipe later.")
+          }
+          Section {
+            Picker("Divide by", selection: $basis) {
+              ForEach(CookedBatchBasis.allCases) { Text($0.displayName).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("cookedBatchBasis")
+            RecipeNumberField(
+              basis == .cookedGrams ? "Measured cooked weight (g)" : "Number of portions",
+              text: $total, identifier: "cookedBatchTotal")
+          } header: {
+            Text("This Cook")
+          } footer: {
+            Text(
+              basis == .cookedGrams
+                ? "Weigh the finished batch without the pot."
+                : "Count the portions you divided this batch into.")
+          }
+          if let error { Section { Text(error).foregroundStyle(.red) } }
+        }
+        .listRowBackground(CaliberRowBackground())
+      }
+      .caliberScreen()
+      .navigationTitle("Start Batch")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Start", action: start)
+            .disabled(nutrition == nil || NutritionInput.quantity(total, locale: locale) == nil)
+            .accessibilityIdentifier("cookedBatchStart")
+        }
+      }
+      .onChange(of: basis) { _, _ in total = "" }
+    }
+  }
+
+  private func start() {
+    guard let value = NutritionInput.quantity(total, locale: locale) else { return }
+    do {
+      try CookedRecipeBatchEditor.start(from: meal, basis: basis, total: value, in: context)
+      dismiss()
+    } catch {
+      self.error = "This batch could not be started. \(error.localizedDescription)"
+    }
+  }
+}
+
+enum CookedBatchText {
+  static func amount(_ value: Double, _ unit: String, _ locale: Locale) -> String {
+    let rounded = (value * 100).rounded() / 100
+    return "\(NutritionInput.format(rounded, locale: locale)) \(unit)"
+  }
+
+  static func summary(_ batch: CookedRecipeBatch, _ usage: CookedBatchUsage, locale: Locale)
+    -> String
+  {
+    let unit = batch.basis.unitLabel
+    let state =
+      usage.excess > 0
+      ? "Over by \(amount(usage.excess, unit, locale))"
+      : "\(amount(usage.remaining, unit, locale)) of \(amount(usage.total, unit, locale)) left"
+    return "\(state) · started \(batch.createdAt.formatted(date: .abbreviated, time: .omitted))"
+  }
+}

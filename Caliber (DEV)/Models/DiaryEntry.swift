@@ -16,6 +16,11 @@ final class DiaryEntry {
     var foodItem: FoodItem?
     var quantity: Double
     var note: String?
+    /// The cooked batch this serving came from, if any. `quantity` is then the
+    /// amount taken in that batch's basis units (grams or portions). A plain ID,
+    /// so edits to the food snapshot never lose the link and a missing batch
+    /// never deletes the log.
+    var cookedBatchID: UUID? = nil
 
     init(
         date: Date,

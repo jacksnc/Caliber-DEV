@@ -15,6 +15,11 @@ struct MyMealsView: View {
   @State private var editing: SavedMeal?
   @State private var deleting: SavedMeal?
   @State private var deletingOrder: SavedRestaurantOrder?
+  @State private var startingBatch: SavedMeal?
+  // Batches keep their own frozen copy, so they stay reachable after recipe deletion.
+  @Query(filter: #Predicate<CookedRecipeBatch> { $0.finishedAt == nil })
+  private var activeBatches: [CookedRecipeBatch]
+  @Query private var allBatches: [CookedRecipeBatch]
   @State private var quickReviewTarget: FoodEntryPass2QuickReviewTarget?
   @State private var error: String?
 
@@ -26,6 +31,18 @@ struct MyMealsView: View {
   var body: some View {
     List {
       Group {
+        if !allBatches.isEmpty {
+          NavigationLink {
+            CookedRecipeBatchesView(mealType: mealType, date: date)
+          } label: {
+            VStack(alignment: .leading, spacing: 4) {
+              Label("Cooked Batches", systemImage: "scalemass")
+              Text("\(activeBatches.count) active")
+                .font(.footnote).foregroundStyle(.secondary)
+            }.frame(minHeight: 48)
+          }
+          .accessibilityIdentifier("myMealsCookedBatches")
+        }
         if savedMeals.isEmpty {
           ContentUnavailableView {
             Label("No Saved Recipes or Meals", systemImage: "square.stack.3d.up")
@@ -68,6 +85,12 @@ struct MyMealsView: View {
             Button("Delete", role: .destructive) { deleting = meal }
             Button("Edit") { editing = meal }.tint(.blue)
           }
+          .swipeActions(edge: .leading, allowsFullSwipe: false) {
+            Button("Start Batch") { startingBatch = meal }.tint(.green)
+          }
+          .contextMenu {
+            Button("Start Cooked Batch", systemImage: "scalemass") { startingBatch = meal }
+          }
         }
 
         restaurantOrdersSection
@@ -89,6 +112,7 @@ struct MyMealsView: View {
     }
     .sheet(isPresented: $creating) { RecipeEditorView() }
     .sheet(item: $editing) { RecipeEditorView(meal: $0) }
+    .sheet(item: $startingBatch) { StartCookedBatchView(meal: $0) }
     .sheet(item: $quickReviewTarget) { target in
       FoodEntryPass2QuickReviewSheet(target: target, mealType: mealType, date: date)
     }
@@ -105,7 +129,7 @@ struct MyMealsView: View {
         self.deleting = nil
       }
     } message: {
-      Text("Foods already logged in your diary stay unchanged.")
+      Text("Foods already logged in your diary and cooked batches stay unchanged.")
     }
     .confirmationDialog(
       "Remove saved order?",

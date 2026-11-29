@@ -30,6 +30,9 @@ enum DiaryEntryEditor {
               macros.allSatisfy({ $0.isFinite && $0 >= 0 && ($0 * quantity).isFinite }) else {
             throw ValidationError.invalidInput
         }
+        // A serving from a cooked batch keeps its `cookedBatchID`; it lives on the
+        // entry, not the food copy below. Only reject raising it past what is left.
+        try CookedRecipeBatchEditor.validateQuantityChange(of: entry, to: quantity, in: context)
 
         let originalFood = entry.foodItem
         let originalQuantity = entry.quantity
