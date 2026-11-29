@@ -275,11 +275,15 @@ enum SavedRestaurantOrderEditor {
     _ order: SavedRestaurantOrder, in context: ModelContext,
     persist: (ModelContext) throws -> Void = { try $0.save() }
   ) throws {
-    context.delete(order)
-    do { try persist(context) } catch {
-      context.insert(order)
-      throw error
-    }
+    // A failed SwiftData delete cannot reliably be canceled by re-inserting
+    // the same object. Isolate removal so the caller's pending edits survive.
+    let removal = ModelContext(context.container)
+    removal.autosaveEnabled = false
+    let id = order.id
+    let descriptor = FetchDescriptor<SavedRestaurantOrder>(predicate: #Predicate { $0.id == id })
+    guard let stored = try removal.fetch(descriptor).first else { return }
+    removal.delete(stored)
+    try persist(removal)
   }
 
   /// Exact stored values, so a failed save restores even unreadable data as it was.

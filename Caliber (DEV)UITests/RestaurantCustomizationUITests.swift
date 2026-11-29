@@ -16,7 +16,9 @@ final class RestaurantCustomizationUITests: XCTestCase {
     XCTAssertTrue(search.waitForExistence(timeout: 10))
     search.tap()
     search.typeText(name)
-    let restaurant = app.buttons[name]
+    let restaurant = app.buttons.matching(
+      NSPredicate(format: "label == %@ AND value CONTAINS %@", name, "builders")
+    ).firstMatch
     XCTAssertTrue(restaurant.waitForExistence(timeout: 15))
     restaurant.tap()
   }
@@ -78,6 +80,54 @@ final class RestaurantCustomizationUITests: XCTestCase {
     XCTAssertTrue(add.waitForExistence(timeout: 5))
     add.tap()
     XCTAssertTrue(app.textFields["customMenuItemName"].waitForExistence(timeout: 5))
+  }
+
+  @MainActor
+  func testSavedOrderReopensWithDoublePortionWithoutLogging() throws {
+    let app = XCUIApplication()
+    app.launchArguments = ["--progress-ui-testing", "--showcase-fixture"]
+    app.launch()
+    openRestaurant("Chipotle", in: app)
+    app.buttons["Build Your Own Entrée"].tap()
+    let bowl = app.buttons["ingredient-Bowl (No Tortilla)"]
+    XCTAssertTrue(bowl.waitForExistence(timeout: 5))
+    bowl.tap()
+    let chicken = app.buttons["ingredient-Chicken"]
+    for _ in 0..<8 where !chicken.isHittable { app.swipeUp() }
+    chicken.swipeLeft()
+    let double = app.buttons["portion-Chicken"]
+    XCTAssertTrue(double.waitForExistence(timeout: 5))
+    double.tap()
+
+    let save = app.buttons["restaurantOrderSave"]
+    for _ in 0..<12 where !save.isHittable { app.swipeUp() }
+    XCTAssertTrue(save.isHittable)
+    save.tap()
+    let alert = app.alerts["Save Order"]
+    XCTAssertTrue(alert.waitForExistence(timeout: 5))
+    let name = try XCTUnwrap(alert.textFields.firstMatch.value as? String)
+    alert.buttons["Save"].tap()
+
+    for _ in 0..<4 {
+      if app.buttons["openMyMeals"].exists { break }
+      app.navigationBars.buttons.firstMatch.tap()
+    }
+    let meals = app.buttons["openMyMeals"]
+    XCTAssertTrue(meals.waitForExistence(timeout: 5))
+    meals.tap()
+    let order = app.buttons["savedRestaurantOrder-" + name]
+    for _ in 0..<5 where !order.isHittable { app.swipeUp() }
+    XCTAssertTrue(order.isHittable)
+    order.tap()
+    for _ in 0..<8 where !chicken.isHittable { app.swipeUp() }
+    XCTAssertEqual(chicken.value as? String, "Selected, double portion")
+
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(order.waitForExistence(timeout: 5))
+    order.swipeLeft()
+    app.buttons["Remove"].tap()
+    app.buttons["Remove Saved Order"].tap()
+    XCTAssertTrue(order.waitForNonExistence(timeout: 5))
   }
 
   @MainActor

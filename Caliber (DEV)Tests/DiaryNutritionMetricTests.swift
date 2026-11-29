@@ -47,6 +47,20 @@ struct DiaryNutritionMetricTests {
     #expect(emptyTotal.value == 0 && emptyTotal.progress == 0 && emptyTotal.remaining == 2300)
   }
 
+  @Test func portionPreviewPreservesBothBalancesAndRejectsUnusableInputs() {
+    let serving = PortionImpact(logged: 118, portion: 26, goal: 160)
+    #expect(serving?.before.remaining == 42 && serving?.after.remaining == 16)
+    let largerServing = PortionImpact(logged: 118, portion: 52, goal: 160)
+    #expect(largerServing?.after.aboveGoal == 10)
+    #expect(PortionImpact(logged: 118, portion: 0, goal: 160)?.after.remaining == 42)
+    #expect(PortionImpact(logged: 118, portion: 26, goal: nil) == nil)
+    #expect(PortionImpact(logged: 118, portion: -26, goal: 160) == nil)
+    #expect(
+      PortionImpact(
+        logged: .greatestFiniteMagnitude, portion: .greatestFiniteMagnitude,
+        goal: 160) == nil)
+  }
+
   @Test func extremePositiveValuesCannotOverflowTheRing() {
     let metric = DiaryNutritionMetric(value: .greatestFiniteMagnitude, goal: .leastNonzeroMagnitude)
     #expect(metric.progress == 1 && metric.aboveGoal?.isFinite == true)

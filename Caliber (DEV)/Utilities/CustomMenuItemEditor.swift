@@ -102,11 +102,14 @@ enum CustomMenuItemEditor {
             // Clearing and relinking also makes the next save persist the repair.
             context.processPendingChanges()
             item.restaurant = nil
+            item.modifiers = []
             for modifier in modifiers {
                 context.insert(modifier)
+                // Restore the inverse once. Assigning both sides can append the
+                // same modifier twice when canceled deletes are re-registered.
+                modifier.menuItem = nil
+                modifier.menuItem = item
             }
-            item.modifiers = modifiers
-            modifiers.forEach { $0.menuItem = item }
             if let restaurant, !restaurant.menuItems.contains(where: { $0.id == itemID }) {
                 let index = min(originalIndex ?? restaurant.menuItems.count, restaurant.menuItems.count)
                 restaurant.menuItems.insert(item, at: index)

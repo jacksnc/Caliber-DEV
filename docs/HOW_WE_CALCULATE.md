@@ -1,5 +1,23 @@
 # How Caliber calculates
 
+## Portion preview, lift comparison and day plans
+
+The portion preview takes the saved food totals for the selected date, adds the
+portion under review, and subtracts each resulting total from its saved goal.
+A positive excess appears as above goal. Reported food energy stays separate
+from the 4/4/9 calculation used by Macro Mix. Today's energy comparison uses
+the existing optional Apple Health adjustment.
+
+Lift comparisons display completed working sets of the same exercise and gym.
+They match food by the local calendar date on which each workout started.
+Daily food totals include the portions recorded in the diary. They describe
+what was saved across the whole date. Missing diary data is called out.
+
+A day plan shows the numbers explicitly saved for that date alongside diary
+totals and whether a completed workout with sets was logged for the date.
+Reusing or changing a template affects the new date you save. Day plans are
+separate from the main calorie goal, Macro Mix, streaks and widget targets.
+
 Draft explanation · 2026-10-07. The first section describes the current code inspected in Phase 0. Later sections are a **future specification**, not features or medical claims already shipped. Calculations help explain logged information; they do not determine treatment, a suitable dose or an individually safe intake.
 
 ## What the current app calculates

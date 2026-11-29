@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-28 — Lifter workflows
+
+- Preview the calorie and macro balances a reviewed portion would leave.
+- Compare completed sets of the same lift and open both dates' food logs.
+- Save, reopen, update and remove an exact restaurant build from My Meals.
+- Pin a reusable lifting- or rest-day plan and compare it with actual logs.
+
 ## Today nutrition streaks
 
 - Show weekday dates and logging status at the top of Today.

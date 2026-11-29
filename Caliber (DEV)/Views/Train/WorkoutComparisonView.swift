@@ -45,7 +45,11 @@ struct WorkoutComparisonView: View {
     .toolbar(.visible, for: .navigationBar)
     .navigationBarTitleDisplayMode(.inline)
     .task { loadSessions() }
-    .task(id: FoodKey(selected: selected?.id, hidden: hidesNutrition)) { loadFood() }
+    .task(
+      id: FoodKey(
+        selected: selected?.id, hidden: hidesNutrition, zone: calendar.timeZone.identifier
+      )
+    ) { loadFood() }
   }
 
   private var explanation: String {
@@ -176,10 +180,14 @@ struct WorkoutComparisonView: View {
 
   /// Reads only the two shown dates, and nothing while numbers are hidden.
   private func loadFood() {
+    food = [:]
+    foodFailed = false
     guard !hidesNutrition else { return }
-    for session in [current, selected].compactMap({ $0 }) {
-      let day = WorkoutComparison.day(of: session, calendar: calendar)
-      guard food[day] == nil else { continue }
+    let days = Set(
+      [current, selected].compactMap { $0 }.map {
+        WorkoutComparison.day(of: $0, calendar: calendar)
+      })
+    for day in days {
       do {
         food[day] = WorkoutComparison.food(
           for: try WorkoutComparison.entries(on: day, calendar: calendar, in: modelContext))
@@ -192,6 +200,7 @@ struct WorkoutComparisonView: View {
   private struct FoodKey: Equatable {
     let selected: UUID?
     let hidden: Bool
+    let zone: String
   }
 }
 

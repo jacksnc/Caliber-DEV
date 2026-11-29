@@ -183,8 +183,11 @@ struct SavedRestaurantOrderTests {
   func failedUpdateRollsBack() throws {
     let f = fixture()
     let context = try makeContext()
-    let order = try savedOrder(f, custom: MacroTotals(calories: 1, protein: 2, carbs: 3, fat: 4), in: context)
-    let before = (order.name, order.quantity, order.selectionsData, order.customTotals, order.updatedAt)
+    let order = try savedOrder(
+      f, custom: MacroTotals(calories: 1, protein: 2, carbs: 3, fat: 4), in: context)
+    let before = (
+      order.name, order.quantity, order.selectionsData, order.customTotals, order.updatedAt
+    )
     let model = BuildYourOwnViewModel(template: f.template)
     model.toggle(f.burrito, in: f.base)
     #expect(throws: PersistFailure.self) {
@@ -281,10 +284,11 @@ struct SavedRestaurantOrderTests {
 
     let model = BuildYourOwnViewModel(template: f.template)
     let review = model.restore(order)
-    #expect(review.issues == [
-      .optionRemoved(optionName: "Cheese", categoryName: "Toppings"),
-      .customNutritionCleared(calories: 700, protein: 75, carbs: 52, fat: 31),
-    ])
+    #expect(
+      review.issues == [
+        .optionRemoved(optionName: "Cheese", categoryName: "Toppings"),
+        .customNutritionCleared(calories: 700, protein: 75, carbs: 52, fat: 31),
+      ])
     #expect(review.customTotals == nil)
     #expect(model.selectedOptions.map(\.name) == ["Burrito", "Chicken", "Lettuce"])
     #expect(model.doubledOptionIDs == [f.chicken.id])
@@ -315,8 +319,11 @@ struct SavedRestaurantOrderTests {
     let f = fixture()
     let context = try makeContext()
     let order = try savedOrder(f, in: context)
-    let rice = BuildComponentCategory(name: "Rice", selectionType: .single, isRequired: true, sortOrder: 3)
-    rice.options = [BuildComponentOption(name: "White Rice", calories: 210, protein: 4, carbs: 40, fat: 4)]
+    let rice = BuildComponentCategory(
+      name: "Rice", selectionType: .single, isRequired: true, sortOrder: 3)
+    rice.options = [
+      BuildComponentOption(name: "White Rice", calories: 210, protein: 4, carbs: 40, fat: 4)
+    ]
     f.template.categories.append(rice)
 
     let model = BuildYourOwnViewModel(template: f.template)
@@ -331,7 +338,8 @@ struct SavedRestaurantOrderTests {
     let order = try savedOrder(f, in: context)
     let lettuce = f.lettuce
     f.toppings.options.removeAll { $0.id == lettuce.id }
-    let greens = BuildComponentCategory(name: "Greens", selectionType: .multiple, isRequired: false, sortOrder: 3)
+    let greens = BuildComponentCategory(
+      name: "Greens", selectionType: .multiple, isRequired: false, sortOrder: 3)
     greens.options = [lettuce]
     f.template.categories.append(greens)
 
@@ -344,7 +352,8 @@ struct SavedRestaurantOrderTests {
   func unreadableSelections() throws {
     let f = fixture()
     let context = try makeContext()
-    let order = try savedOrder(f, custom: MacroTotals(calories: 1, protein: 1, carbs: 1, fat: 1), in: context)
+    let order = try savedOrder(
+      f, custom: MacroTotals(calories: 1, protein: 1, carbs: 1, fat: 1), in: context)
     order.selectionsData = Data("not json".utf8)
     #expect(order.selections == nil)
 
@@ -362,15 +371,17 @@ struct SavedRestaurantOrderTests {
   func changedNutrition() throws {
     let f = fixture()
     let context = try makeContext()
-    let order = try savedOrder(f, custom: MacroTotals(calories: 700, protein: 75, carbs: 52, fat: 31), in: context)
+    let order = try savedOrder(
+      f, custom: MacroTotals(calories: 700, protein: 75, carbs: 52, fat: 31), in: context)
     f.chicken.calories = 190
 
     let model = BuildYourOwnViewModel(template: f.template)
     let review = model.restore(order)
-    #expect(review.issues == [
-      .optionChanged(optionName: "Chicken"),
-      .customNutritionCleared(calories: 700, protein: 75, carbs: 52, fat: 31),
-    ])
+    #expect(
+      review.issues == [
+        .optionChanged(optionName: "Chicken"),
+        .customNutritionCleared(calories: 700, protein: 75, carbs: 52, fat: 31),
+      ])
     #expect(review.needsReview)
     #expect(review.customTotals == nil)
     // Totals use the current menu, with the saved double portion.
@@ -387,10 +398,11 @@ struct SavedRestaurantOrderTests {
     f.template.name = "Entrée Builder"
 
     let review = BuildYourOwnViewModel(template: f.template).restore(order)
-    #expect(review.issues == [
-      .templateRenamed(from: "Build Your Own Entrée", to: "Entrée Builder"),
-      .optionChanged(optionName: "Chicken"),
-    ])
+    #expect(
+      review.issues == [
+        .templateRenamed(from: "Build Your Own Entrée", to: "Entrée Builder"),
+        .optionChanged(optionName: "Chicken"),
+      ])
   }
 
   @Test("Re-saving after review clears the revision")
@@ -479,9 +491,10 @@ struct SavedRestaurantOrderTests {
     f.toppings.selectionType = .single
 
     let model = BuildYourOwnViewModel(template: f.template)
-    #expect(model.restore(order).issues == [
-      .extraChoiceDropped(optionName: "Lettuce", categoryName: "Toppings")
-    ])
+    #expect(
+      model.restore(order).issues == [
+        .extraChoiceDropped(optionName: "Lettuce", categoryName: "Toppings")
+      ])
     #expect(model.isSelected(f.cheese, in: f.toppings))
     #expect(!model.isSelected(f.lettuce, in: f.toppings))
   }
@@ -507,14 +520,16 @@ struct SavedRestaurantOrderTests {
     let german = Locale(identifier: "de_DE")
     let quantity = try #require(NutritionInput.quantity("1,5", locale: german))
     let custom = try #require(
-      NutritionInput.totals(calories: "700,25", protein: "75,5", carbs: "52", fat: "31", locale: german))
+      NutritionInput.totals(
+        calories: "700,25", protein: "75,5", carbs: "52", fat: "31", locale: german))
     let order = try SavedRestaurantOrderEditor.create(
       draft(usualModel(f), quantity: quantity, custom: custom), in: context)
     #expect(order.quantity == 1.5)
     #expect(order.customCalories == 700.25)
     let review = BuildYourOwnViewModel(template: f.template).restore(order)
     #expect(NutritionInput.format(review.quantity, locale: german) == "1,5")
-    #expect(NutritionInput.format(try #require(review.customTotals).calories, locale: german) == "700,25")
+    #expect(
+      NutritionInput.format(try #require(review.customTotals).calories, locale: german) == "700,25")
   }
 
   @Test("An invalid stored quantity is reported instead of used")

@@ -1,5 +1,14 @@
 # Migration contract v1
 
+## Lifter workflows
+
+The local SwiftData store adds `SavedRestaurantOrder` and `TrainingDayPlan`.
+Existing records need no initial values. The new tables are additive, without
+changes to the diary, profile, saved recipe or workout entities. Saved orders
+store builder IDs and selection snapshots. Day plans use separate keys for
+reusable presets and local dates. No server migration or widget schema change
+is needed. The typed legacy export rehearsal covers the earlier schema.
+
 ## Today streaks
 
 The opt-in is saved locally as `today.showNutritionStreaks.v1` and defaults to

@@ -1,5 +1,13 @@
 # Backlog and delivery map
 
+## Lifter workflows — 2026-11-28
+
+Reusable lifting and rest presets can be pinned to a date and compared with
+actual logs. Scheduled or automatic goal changes remain open under FUEL-21.
+FUEL-05 also supports saving exact restaurant builds. Use the
+[product discovery beta tasks](parallel/feature-discovery/PRODUCT_DISCOVERY.md)
+to assess comprehension and repeat use.
+
 ## Beta checkpoint — 2026-11-02
 
 Release branch integrates the reviewed QA view/test changes and approved Home
@@ -130,7 +138,7 @@ All listed acceptance tests are planned. Full P0 table/screen/test mappings are 
 | FUEL-06 | 4 | Water, caffeine, alcohol (units + kcal), non-peptide supplements — quick log | not-implemented |
 | FUEL-07 | 4 | Per-meal notes, hunger/mood tags, photos | partial-prototype |
 | FUEL-20 | 4 | Target setup | partial-prototype |
-| FUEL-21 | 4 | Day types | not-implemented |
+| FUEL-21 | 4 | Day types | partial-prototype |
 | STK-01 | 6 | Compounds | partial-prototype |
 | STK-02 | 6 | Protocols | partial-prototype |
 | STK-03 | 6 | Schedule engine | partial-prototype |

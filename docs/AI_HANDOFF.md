@@ -1,5 +1,13 @@
 # Caliber AI handoff
 
+## Lifter workflows — 2026-11-28
+
+Food and barcode review now show nutrition balances before and after the
+reviewed portion. My Meals includes saved restaurant builds. Train History
+links eligible finished lifts to earlier sessions and the diary on each date.
+Today offers lifting-day and rest-day plans, with the copy pinned for that date
+visible in Fuel. See [verification and workstream notes](parallel/lifter-workflows/SESSION.md).
+
 ## Feature discovery — 2026-11-28
 
 The next product experiment is a portion-impact preview on the existing

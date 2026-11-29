@@ -221,6 +221,8 @@ struct FoodNutritionReviewView: View {
           invalidMessage: "Enter a portion above zero and valid nutrition values."
         )
 
+        if !didSave { PortionImpactSection(portion: final, date: date) }
+
         if let portion {
           MacroOverrideSection(
             itemName: reference.name, baseTotals: portion,

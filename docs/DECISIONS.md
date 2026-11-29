@@ -1,5 +1,18 @@
 # Decisions — Phase 0, 2026-10-07
 
+## Lifter workflows — 2026-11-28
+
+- Portion impact uses the existing review's final draft totals and the same
+  daily goals and energy settings as the diary. The preview never inserts food.
+- A workout comparison uses the stable exercise ID, gym and weight-and-reps
+  metric. It joins by local diary date and describes logged records.
+- Saved restaurant orders keep option IDs and the saved option values for
+  change detection. Reopening a changed menu requires confirmation.
+- Day plans are an explicit reference, with reusable lifting and rest presets
+  and a copy pinned to a civil date. The main goals, streaks and widget
+  comparisons still use the saved Profile goals. Finishing a workout updates
+  the workout status shown alongside the plan.
+
 ## Today nutrition streaks
 
 Keep the current calendar week and the user’s week-start preference. The macro

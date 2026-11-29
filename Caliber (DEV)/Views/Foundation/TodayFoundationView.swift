@@ -43,6 +43,8 @@ struct TodayFoundationView: View {
             entries: today, profile: profiles.first, workouts: workouts,
             weights: weights, includesStack: stack.isEnabled, selection: $deckPage
           )
+          TrainingDayPlanCard(date: day, entries: today, workouts: workouts, allowsEditing: true)
+            .v2Surface()
           mealRows
           demoCard
         }

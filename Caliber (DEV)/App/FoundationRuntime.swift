@@ -197,8 +197,10 @@ struct FoundationRootView: View {
       let schema = Schema([
         FoodItem.self, Restaurant.self, MenuItem.self, MenuItemModifier.self,
         BuildableItemTemplate.self, BuildComponentCategory.self, BuildComponentOption.self,
-        SavedMeal.self, SavedMealItem.self, DiaryEntry.self, WeightEntry.self, ProgressEntry.self,
+        SavedMeal.self, SavedMealItem.self, SavedRestaurantOrder.self, DiaryEntry.self,
+        WeightEntry.self, ProgressEntry.self,
         ProgressPhoto.self, Note.self, UserProfile.self, NutritionGoalSetup.self,
+        TrainingDayPlan.self,
         TrainingExercise.self, TrainingWorkout.self, TrainingWorkoutExercise.self,
         TrainingWorkoutSet.self,
       ])

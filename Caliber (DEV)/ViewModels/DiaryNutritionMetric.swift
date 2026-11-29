@@ -28,3 +28,18 @@ struct DiaryNutritionMetric {
     return max(0, value - goal)
   }
 }
+
+/// Uses the same balance semantics before and after a proposed unsaved portion.
+struct PortionImpact {
+  let before: DiaryNutritionMetric
+  let after: DiaryNutritionMetric
+
+  init?(logged: Double, portion: Double, goal: Double?) {
+    guard portion.isFinite, portion >= 0 else { return nil }
+    let before = DiaryNutritionMetric(value: logged, goal: goal)
+    let after = DiaryNutritionMetric(value: logged + portion, goal: goal)
+    guard before.remaining != nil, after.remaining != nil else { return nil }
+    self.before = before
+    self.after = after
+  }
+}

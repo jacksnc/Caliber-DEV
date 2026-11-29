@@ -3,9 +3,12 @@ import XCTest
 /// All nutrition and menu checks run in an isolated in-memory personal store.
 final class FoodExperienceUITests: XCTestCase {
   override func setUpWithError() throws { continueAfterFailure = false }
-  @MainActor private func launch(barcodeFixture: Bool = false) -> XCUIApplication {
+  @MainActor private func launch(barcodeFixture: Bool = false, showcase: Bool = false)
+    -> XCUIApplication
+  {
     let app = XCUIApplication()
     app.launchArguments = ["--progress-ui-testing"] + (barcodeFixture ? ["--barcode-fixture"] : [])
+    if showcase { app.launchArguments += ["--showcase-fixture", "--theme-frost"] }
     app.launch()
     app.openFoodLibrary()
     return app
@@ -225,6 +228,26 @@ final class FoodExperienceUITests: XCTestCase {
     reveal(app.staticTexts["referenceCalories"], in: app)
     XCTAssertEqual(app.staticTexts["referenceCalories"].label, "340 calories")
     snapshot("Fairlife reviewed bottle from offline UPC", app: app)
+  }
+
+  @MainActor func testOfflineBarcodePortionPreviewUpdatesWithoutLogging() {
+    let app = launch(showcase: true)
+    openOfflineProduct("0811620021951", in: app)
+    let protein = app.descendants(matching: .any)["portionImpact-protein"].firstMatch
+    reveal(protein, in: app)
+    XCTAssertTrue(protein.label.contains("38 g left"), protein.label)
+    XCTAssertTrue(protein.label.contains("12 g left"), protein.label)
+
+    let amount = app.textFields["referenceQuantity"]
+    reveal(amount, in: app, towardTop: true)
+    replace(amount, with: "2")
+    app.buttons["nutritionKeyboardDone"].tap()
+    reveal(protein, in: app)
+    XCTAssertTrue(protein.label.contains("38 g left"), protein.label)
+    XCTAssertTrue(protein.label.contains("14 g above goal"), protein.label)
+    snapshot("Frost portion preview", app: app)
+    returnToDiary(app)
+    XCTAssertEqual(app.staticTexts["diaryCalories"].label, "1462 calories")
   }
 
   @MainActor func testOikosProNameSearchUsesReviewedLabelServing() {

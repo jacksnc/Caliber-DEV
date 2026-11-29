@@ -45,7 +45,7 @@ struct SavedMealDetailView: View {
       calories: calories, protein: protein, carbs: carbs, fat: fat, locale: locale)
   }
   private var finalTotals: MacroTotals? {
-    guard let portion else { return nil }
+    guard let portion, !isEditing || override != nil else { return nil }
     let values = override ?? portion
     return values.isValid ? values : nil
   }
@@ -65,6 +65,7 @@ struct SavedMealDetailView: View {
         } header: {
           Text("Nutrition for this Portion")
         }
+        if !didSave { PortionImpactSection(portion: finalTotals, date: date) }
         Section {
           Picker("Unit", selection: $unit) {
             ForEach(

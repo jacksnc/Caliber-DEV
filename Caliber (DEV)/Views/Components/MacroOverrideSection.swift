@@ -24,6 +24,7 @@ struct MacroOverrideSection: View {
   let itemName: String
   let baseTotals: MacroTotals
   var basisLabel: String = "per serving"
+  var savesWithOrder = false
   @Binding var isEditing: Bool
   @Binding var calories: String
   @Binding var protein: String
@@ -33,7 +34,7 @@ struct MacroOverrideSection: View {
   var body: some View {
     let data = theme.palette.data
     Section {
-      Toggle("Adjust macros for this log", isOn: $isEditing)
+      Toggle(savesWithOrder ? "Adjust macros" : "Adjust macros for this log", isOn: $isEditing)
         .frame(minHeight: 48)
         .onChange(of: isEditing) { _, isOn in
           if isOn {
@@ -85,9 +86,15 @@ struct MacroOverrideSection: View {
       Text("Adjust Nutrition (\(basisLabel))")
     } footer: {
       if isEditing {
-        Text(
-          "Enter calories, protein, carbs and fat \(basisLabel). These changes apply only to this diary entry—\(itemName) in the library won't change."
-        )
+        if savesWithOrder {
+          Text(
+            "Enter calories, protein, carbs and fat \(basisLabel). Save the order to reuse these values."
+          )
+        } else {
+          Text(
+            "Enter calories, protein, carbs and fat \(basisLabel). These changes apply only to this diary entry—\(itemName) in the library won't change."
+          )
+        }
       }
     }
   }

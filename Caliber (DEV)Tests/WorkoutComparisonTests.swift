@@ -93,18 +93,24 @@ struct WorkoutComparisonTests {
 
   @Test func excludesActiveOverlappingFutureAndOtherGymWorkouts() throws {
     let gym = UUID()
-    workout(bench, name: "Eligible", startedAt: date(20, 9), completedAt: date(20, 10), gymID: gym,
+    workout(
+      bench, name: "Eligible", startedAt: date(20, 9), completedAt: date(20, 10), gymID: gym,
       in: context)
-    workout(bench, name: "Active", startedAt: date(21, 9), completedAt: nil, gymID: gym,
+    workout(
+      bench, name: "Active", startedAt: date(21, 9), completedAt: nil, gymID: gym,
       in: context)
-    workout(bench, name: "Other gym", startedAt: date(22, 9), completedAt: date(22, 10),
+    workout(
+      bench, name: "Other gym", startedAt: date(22, 9), completedAt: date(22, 10),
       gymID: UUID(), in: context)
-    workout(bench, name: "No gym", startedAt: date(23, 9), completedAt: date(23, 10),
+    workout(
+      bench, name: "No gym", startedAt: date(23, 9), completedAt: date(23, 10),
       in: context)
     // Finished after the current workout had started.
-    workout(bench, name: "Overlapping", startedAt: date(27, 8), completedAt: date(27, 9, 30),
+    workout(
+      bench, name: "Overlapping", startedAt: date(27, 8), completedAt: date(27, 9, 30),
       gymID: gym, in: context)
-    workout(bench, name: "Future", startedAt: date(28, 9), completedAt: date(28, 10), gymID: gym,
+    workout(
+      bench, name: "Future", startedAt: date(28, 9), completedAt: date(28, 10), gymID: gym,
       in: context)
     let current = workout(
       bench, startedAt: date(27, 9), completedAt: date(27, 10), gymID: gym, in: context)
@@ -114,9 +120,11 @@ struct WorkoutComparisonTests {
   }
 
   @Test func nilGymIsItsOwnScope() throws {
-    workout(bench, name: "Gym", startedAt: date(20, 9), completedAt: date(20, 10), gymID: UUID(),
+    workout(
+      bench, name: "Gym", startedAt: date(20, 9), completedAt: date(20, 10), gymID: UUID(),
       in: context)
-    workout(bench, name: "No gym", startedAt: date(21, 9), completedAt: date(21, 10),
+    workout(
+      bench, name: "No gym", startedAt: date(21, 9), completedAt: date(21, 10),
       in: context)
     let current = workout(bench, startedAt: date(27, 9), completedAt: date(27, 10), in: context)
 
@@ -146,7 +154,8 @@ struct WorkoutComparisonTests {
   }
 
   @Test func earlierWorkoutWithOnlyIneligibleSetsIsSkipped() throws {
-    workout(bench, name: "Warm-ups only", startedAt: date(25, 9), completedAt: date(25, 10),
+    workout(
+      bench, name: "Warm-ups only", startedAt: date(25, 9), completedAt: date(25, 10),
       sets: [SetSpec(legacyWarmup: true)], in: context)
     workout(bench, name: "Real", startedAt: date(20, 9), completedAt: date(20, 10), in: context)
     let current = workout(bench, startedAt: date(27, 9), completedAt: date(27, 10), in: context)

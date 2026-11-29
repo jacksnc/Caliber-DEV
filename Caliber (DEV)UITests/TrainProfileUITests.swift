@@ -59,6 +59,38 @@ final class TrainProfileUITests: XCTestCase {
     XCTAssertTrue(savedGoal.waitForExistence(timeout: 5))
   }
 
+  @MainActor func testFinishedLiftComparisonOpensTheDatedFoodLog() {
+    let app = XCUIApplication()
+    app.launchArguments = ["--progress-ui-testing", "--showcase-fixture", "--showcase-workout"]
+    app.launch()
+    let train = app.tab("Train")
+    XCTAssertTrue(train.waitForExistence(timeout: 20))
+    train.tap()
+    let resume = app.buttons["resumeWorkout"]
+    XCTAssertTrue(resume.waitForExistence(timeout: 5))
+    resume.tap()
+    app.buttons["finishWorkout"].tap()
+    app.buttons["Finish Workout"].tap()
+
+    let history = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Push A"))
+      .firstMatch
+    for _ in 0..<5 where !history.isHittable { app.swipeUp() }
+    XCTAssertTrue(history.isHittable)
+    history.tap()
+    let compare = app.buttons["compareWorkoutExercise"].firstMatch
+    for _ in 0..<6 where !compare.isHittable { app.swipeUp() }
+    XCTAssertTrue(compare.isHittable)
+    compare.tap()
+    XCTAssertTrue(app.buttons["workoutComparisonPicker"].waitForExistence(timeout: 5))
+    let food = app.buttons["workoutComparisonFoodDay"].firstMatch
+    for _ in 0..<6 where !food.isHittable { app.swipeUp() }
+    XCTAssertTrue(food.isHittable)
+    food.tap()
+    XCTAssertTrue(
+      app.staticTexts["Fictional oats and berries"].waitForExistence(timeout: 5)
+        || app.staticTexts["Fictional daily total"].exists)
+  }
+
   @MainActor func testWorkoutSetSavesAndFinishedWorkoutAppearsInHistory() {
     let app = launch()
     app.tab("Train").tap()

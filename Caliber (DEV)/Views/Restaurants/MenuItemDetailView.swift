@@ -96,6 +96,8 @@ struct MenuItemDetailView: View {
           }
         }
 
+        if !didJustSave { PortionImpactSection(portion: loggedTotals, date: date) }
+
         if !menuItem.modifiers.isEmpty {
           Section("Customize") {
             ForEach(menuItem.modifiers) { modifier in

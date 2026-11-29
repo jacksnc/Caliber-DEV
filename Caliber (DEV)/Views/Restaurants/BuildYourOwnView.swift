@@ -116,11 +116,17 @@ struct BuildYourOwnView: View {
           )
         }
 
+        if viewModel.canAdd && !needsReviewAcknowledgement && !didJustSave {
+          PortionImpactSection(portion: diaryTotals, date: date)
+        }
+
         ForEach(viewModel.orderedCategories) { category in categorySection(category) }
 
         MacroOverrideSection(
           itemName: template.name,
           baseTotals: viewModel.totals,
+          basisLabel: "per item",
+          savesWithOrder: true,
           isEditing: $isCustomizingMacros,
           calories: $editedCalories,
           protein: $editedProtein,
@@ -452,7 +458,11 @@ struct BuildYourOwnView: View {
   ]
   template.categories = [base, protein]
 
+  let runtime = FoundationRuntime(previewing: true)
   return NavigationStack { BuildYourOwnView(template: template) }
+    .environmentObject(runtime)
+    .environmentObject(runtime.healthEnergy)
     .modelContainer(
-      for: [FoodItem.self, DiaryEntry.self, SavedRestaurantOrder.self], inMemory: true)
+      for: [FoodItem.self, DiaryEntry.self, UserProfile.self, SavedRestaurantOrder.self],
+      inMemory: true)
 }

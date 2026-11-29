@@ -21,6 +21,7 @@ struct DiaryView: View {
   @EnvironmentObject private var runtime: FoundationRuntime
   @Query(sort: \DiaryEntry.date) private var allEntries: [DiaryEntry]
   @Query private var profiles: [UserProfile]
+  @Query private var workouts: [TrainingWorkout]
   @Environment(\.heliosTheme) private var theme
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -98,6 +99,7 @@ struct DiaryView: View {
         }
         Section {
           daySummary
+          TrainingDayPlanCard(date: selectedDate, entries: selectedDayEntries, workouts: workouts)
         }
         ForEach(MealType.allCases) { meal in mealSection(meal) }
       }
@@ -830,7 +832,7 @@ private struct MacroTotalsSummaryView: View {
   }
 }
 
-private enum DiarySummaryMetric: String, CaseIterable, Identifiable {
+enum DiarySummaryMetric: String, CaseIterable, Identifiable {
   case calories
   case protein
   case carbs
@@ -902,7 +904,12 @@ private enum DiarySummaryMetric: String, CaseIterable, Identifiable {
 #Preview {
   let runtime = FoundationRuntime(previewing: true)
   DiaryView()
-    .modelContainer(for: [FoodItem.self, DiaryEntry.self, UserProfile.self], inMemory: true)
+    .modelContainer(
+      for: [
+        FoodItem.self, DiaryEntry.self, UserProfile.self, TrainingWorkout.self,
+        TrainingDayPlan.self, NutritionGoalSetup.self,
+      ], inMemory: true
+    )
     .environmentObject(runtime)
     .environmentObject(runtime.healthEnergy)
 }
