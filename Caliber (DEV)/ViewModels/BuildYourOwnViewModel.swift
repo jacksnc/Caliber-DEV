@@ -86,6 +86,89 @@ final class BuildYourOwnViewModel {
         }
     }
 
+    /// The current choices, in builder order, ready to save as an order.
+    var orderSelections: [SavedRestaurantOrderSelection] {
+        orderedCategories.flatMap { category in
+            category.options.filter { isSelected($0, in: category) }.map { option in
+                SavedRestaurantOrderSelection(
+                    option: option, category: category,
+                    isDoubled: multiplier(for: option) == 2)
+            }
+        }
+    }
+
+    /// Replaces the current choices with a saved order's choices, using the
+    /// same selection and double rules as tapping. Only IDs still on this menu
+    /// are restored; anything that changed is reported instead of guessed.
+    @discardableResult
+    func restore(_ order: SavedRestaurantOrder) -> SavedRestaurantOrderReview {
+        selections = [:]
+        doubledOptionIDs = []
+        var issues: [SavedRestaurantOrderIssue] = []
+        if order.templateName != template.name {
+            issues.append(.templateRenamed(from: order.templateName, to: template.name))
+        }
+
+        var categoriesNeedingReplacement = Set<UUID>()
+        if let stored = order.selections {
+            for saved in stored {
+                guard let match = locate(optionID: saved.optionID) else {
+                    issues.append(.optionRemoved(optionName: saved.optionName, categoryName: saved.categoryName))
+                    categoriesNeedingReplacement.insert(saved.categoryID)
+                    continue
+                }
+                let (category, option) = match
+                if category.selectionType == .single,
+                   let current = selections[category.id], !current.isEmpty, !current.contains(option.id) {
+                    issues.append(.extraChoiceDropped(optionName: option.name, categoryName: category.name))
+                    continue
+                }
+                if !saved.matches(option) {
+                    issues.append(.optionChanged(optionName: saved.optionName))
+                }
+                select(option, in: category)
+                if saved.isDoubled {
+                    if allowsDouble(for: option, in: category) {
+                        doubledOptionIDs.insert(option.id)
+                    } else {
+                        issues.append(.doubleUnavailable(optionName: option.name))
+                    }
+                }
+            }
+        } else {
+            issues.append(.unreadableSelections)
+        }
+
+        for category in missingRequiredCategories where !categoriesNeedingReplacement.contains(category.id) {
+            issues.append(.requiredChoiceMissing(categoryName: category.name))
+        }
+
+        var quantity = order.quantity
+        if !(quantity.isFinite && quantity > 0) {
+            quantity = 1
+            issues.append(.invalidQuantity)
+        }
+
+        // A macro adjustment belongs to the exact recipe it was entered for.
+        // After any menu change it is shown for reference, never reapplied.
+        var customTotals = order.customTotals
+        if let saved = customTotals, !issues.isEmpty || !saved.isValid {
+            issues.append(.customNutritionCleared(
+                calories: saved.calories, protein: saved.protein, carbs: saved.carbs, fat: saved.fat))
+            customTotals = nil
+        }
+        return SavedRestaurantOrderReview(issues: issues, quantity: quantity, customTotals: customTotals)
+    }
+
+    private func locate(optionID: UUID) -> (BuildComponentCategory, BuildComponentOption)? {
+        for category in orderedCategories {
+            if let option = category.options.first(where: { $0.id == optionID }) {
+                return (category, option)
+            }
+        }
+        return nil
+    }
+
     private func select(_ option: BuildComponentOption, in category: BuildComponentCategory) {
         switch category.selectionType {
         case .single:

@@ -19,12 +19,49 @@ struct BuildYourOwnView: View {
   @State private var editedProtein = ""
   @State private var editedCarbs = ""
   @State private var editedFat = ""
+  /// The saved order this screen updates. Builder edits stay a draft here
+  /// until the user saves; logging never changes the order.
+  @State private var activeOrder: SavedRestaurantOrder?
+  @State private var review: SavedRestaurantOrderReview?
+  @State private var hasReviewedChanges = false
+  @State private var didFormatRestoredAmounts = false
+  @State private var isNamingOrder = false
+  @State private var savesAsNewOrder = true
+  @State private var orderName = ""
+  @State private var orderStatus: String?
+  @State private var orderError: String?
 
-  init(template: BuildableItemTemplate, mealType: MealType = .lunch, date: Date = .now) {
+  /// - Parameter order: A saved order to reopen. Meal and date still come
+  ///   from the caller, so My Meals keeps its destination and selected day.
+  init(
+    template: BuildableItemTemplate, mealType: MealType = .lunch, date: Date = .now,
+    restoring order: SavedRestaurantOrder? = nil
+  ) {
     self.template = template
     _mealType = State(initialValue: mealType)
     _date = State(initialValue: date)
-    _viewModel = State(initialValue: BuildYourOwnViewModel(template: template))
+    let model = BuildYourOwnViewModel(template: template)
+    if let order {
+      let review = model.restore(order)
+      _activeOrder = State(initialValue: order)
+      _review = State(initialValue: review)
+      // Formatted again with the screen's locale when it appears.
+      _quantity = State(initialValue: NutritionInput.format(review.quantity))
+      if let custom = review.customTotals {
+        // Set before the screen appears so the adjustment section does not
+        // treat this as a new toggle and reset it to menu values.
+        _isCustomizingMacros = State(initialValue: true)
+        _editedCalories = State(initialValue: NutritionInput.format(custom.calories))
+        _editedProtein = State(initialValue: NutritionInput.format(custom.protein))
+        _editedCarbs = State(initialValue: NutritionInput.format(custom.carbs))
+        _editedFat = State(initialValue: NutritionInput.format(custom.fat))
+      }
+    }
+    _viewModel = State(initialValue: model)
+  }
+
+  private var needsReviewAcknowledgement: Bool {
+    review?.needsReview == true && !hasReviewedChanges
   }
 
   private var perItemTotals: MacroTotals? {
@@ -45,12 +82,18 @@ struct BuildYourOwnView: View {
   }
 
   private var canAdd: Bool {
-    viewModel.canAdd && diaryTotals != nil && !didJustSave
+    viewModel.canAdd && diaryTotals != nil && !didJustSave && !needsReviewAcknowledgement
+  }
+
+  private var canSaveOrder: Bool {
+    viewModel.canAdd && diaryTotals != nil && !needsReviewAcknowledgement
   }
 
   var body: some View {
     Form {
       Group {
+        reviewSection
+
         Section {
           if let totals = diaryTotals {
             Text("\(NutritionInput.format(totals.calories, locale: locale)) calories")
@@ -134,6 +177,8 @@ struct BuildYourOwnView: View {
               .foregroundStyle(.green)
           }
         }
+
+        savedOrderSection
       }
       .listRowBackground(CaliberRowBackground())
     }
@@ -144,6 +189,17 @@ struct BuildYourOwnView: View {
         Button("Add to Diary", action: save)
           .disabled(!canAdd)
       }
+    }
+    .onAppear(perform: formatRestoredAmounts)
+    .alert(orderAlertTitle, isPresented: $isNamingOrder) {
+      TextField("Order name", text: $orderName)
+        .accessibilityIdentifier("restaurantOrderName")
+      Button("Save", action: saveOrder)
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text(
+        "Keeps these choices, portions, quantity and any macro adjustment for next time. Nothing is added to your diary."
+      )
     }
     .onChange(of: quantity) { _, _ in resetSaveStatus() }
     .onChange(of: mealType) { _, _ in resetSaveStatus() }
@@ -209,6 +265,128 @@ struct BuildYourOwnView: View {
   private func resetSaveStatus() {
     didJustSave = false
     saveError = nil
+    orderStatus = nil
+    orderError = nil
+  }
+
+  // MARK: Saved orders
+
+  @ViewBuilder private var reviewSection: some View {
+    if let review, review.needsReview {
+      Section {
+        ForEach(Array(review.issues.enumerated()), id: \.offset) { _, issue in
+          Label(issue.message(locale: locale), systemImage: "exclamationmark.triangle")
+        }
+        if !hasReviewedChanges {
+          Button("I've Reviewed These Changes") { hasReviewedChanges = true }
+            .frame(minHeight: 48)
+            .accessibilityIdentifier("restaurantOrderReviewed")
+        }
+      } header: {
+        Text("Review \(activeOrder?.name ?? template.name)")
+      } footer: {
+        Text(
+          hasReviewedChanges
+            ? "Save changes to keep the updated choices for next time."
+            : "The menu changed since this order was saved. Check the choices below before logging or saving."
+        )
+      }
+    }
+  }
+
+  @ViewBuilder private var savedOrderSection: some View {
+    Section {
+      if let activeOrder {
+        Button("Save Changes to Order") { beginNamingOrder(asNew: false) }
+          .disabled(!canSaveOrder)
+          .frame(minHeight: 48)
+          .accessibilityIdentifier("restaurantOrderUpdate")
+        Button("Save as New Order") { beginNamingOrder(asNew: true) }
+          .disabled(!canSaveOrder)
+          .frame(minHeight: 48)
+          .accessibilityIdentifier("restaurantOrderSaveNew")
+          .accessibilityHint("Keeps \(activeOrder.name) unchanged.")
+      } else {
+        Button("Save as Order") { beginNamingOrder(asNew: true) }
+          .disabled(!canSaveOrder)
+          .frame(minHeight: 48)
+          .accessibilityIdentifier("restaurantOrderSave")
+      }
+      if let orderStatus {
+        Label(orderStatus, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+      }
+      if let orderError {
+        Text(orderError).foregroundStyle(.red)
+      }
+    } header: {
+      Text(activeOrder.map { "Saved Order: \($0.name)" } ?? "Saved Order")
+    } footer: {
+      Text(
+        "Reopen saved orders from My Meals. Saving doesn't log food, and changing or removing an order never changes past diary entries."
+      )
+    }
+  }
+
+  /// Text fields were filled in `init`, before the environment locale is known.
+  private func formatRestoredAmounts() {
+    guard !didFormatRestoredAmounts else { return }
+    didFormatRestoredAmounts = true
+    guard let review else { return }
+    quantity = NutritionInput.format(review.quantity, locale: locale)
+    if isCustomizingMacros, let custom = review.customTotals {
+      editedCalories = NutritionInput.format(custom.calories, locale: locale)
+      editedProtein = NutritionInput.format(custom.protein, locale: locale)
+      editedCarbs = NutritionInput.format(custom.carbs, locale: locale)
+      editedFat = NutritionInput.format(custom.fat, locale: locale)
+    }
+  }
+
+  private var orderAlertTitle: String {
+    savesAsNewOrder ? "Save Order" : "Save Changes to Order"
+  }
+
+  private func beginNamingOrder(asNew: Bool) {
+    savesAsNewOrder = asNew || activeOrder == nil
+    let restaurantPrefix = template.restaurant.map { "\($0.name) " } ?? ""
+    orderName = activeOrder?.name ?? "\(restaurantPrefix)\(template.name)"
+    isNamingOrder = true
+  }
+
+  private func orderDraft(named name: String) -> SavedRestaurantOrderDraft? {
+    guard let totals = perItemTotals,
+      let quantity = NutritionInput.quantity(quantity, locale: locale)
+    else { return nil }
+    return SavedRestaurantOrderDraft(
+      name: name, templateID: template.id, templateName: template.name,
+      restaurantName: template.restaurant?.name, quantity: quantity,
+      selections: viewModel.orderSelections,
+      // Only a macro adjustment the user turned on is kept.
+      customTotals: isCustomizingMacros ? totals : nil)
+  }
+
+  private func saveOrder() {
+    guard canSaveOrder, let draft = orderDraft(named: orderName) else {
+      orderError = "Finish the required choices and use valid amounts before saving the order."
+      return
+    }
+    do {
+      let saved: SavedRestaurantOrder
+      if let activeOrder, !savesAsNewOrder {
+        try SavedRestaurantOrderEditor.update(activeOrder, with: draft, in: modelContext)
+        saved = activeOrder
+      } else {
+        saved = try SavedRestaurantOrderEditor.create(draft, in: modelContext)
+      }
+      activeOrder = saved
+      // The saved snapshot now matches this menu, so the review is done.
+      review = nil
+      hasReviewedChanges = false
+      orderError = nil
+      orderStatus = "Saved “\(saved.name)”"
+    } catch {
+      orderStatus = nil
+      orderError = error.localizedDescription
+    }
   }
 
   private func save() {
@@ -275,5 +453,6 @@ struct BuildYourOwnView: View {
   template.categories = [base, protein]
 
   return NavigationStack { BuildYourOwnView(template: template) }
-    .modelContainer(for: [FoodItem.self, DiaryEntry.self], inMemory: true)
+    .modelContainer(
+      for: [FoodItem.self, DiaryEntry.self, SavedRestaurantOrder.self], inMemory: true)
 }
