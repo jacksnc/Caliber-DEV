@@ -94,6 +94,76 @@ final class NextWaveUITests: XCTestCase {
     XCTAssertEqual(remaining.label, "660 g left")
   }
 
+  @MainActor func testQuickLogOpensFromTodayAndFuelAndKeepsTheBatchBalance() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "--progress-ui-testing", "--next-wave-fixture", "--batch-quick-log-fixture", "--theme-frost",
+    ]
+    app.launch()
+
+    let today = app.tab("Today")
+    XCTAssertTrue(today.waitForExistence(timeout: 20))
+    today.tap()
+    let shortcut = app.buttons["cookedBatchQuickLog"]
+    reveal(shortcut, in: app)
+    XCTAssertTrue(shortcut.label.contains("560 g left"), shortcut.label)
+    shortcut.tap()
+    XCTAssertEqual(app.staticTexts["cookedBatchRemaining"].label, "560 g left")
+    XCTAssertTrue(app.buttons["cookedBatchMeal"].label.contains("Dinner"))
+    XCTAssertFalse(app.buttons["cookedBatchFinish"].exists)
+
+    let amount = app.textFields["cookedBatchAmount"]
+    reveal(amount, in: app)
+    amount.tap()
+    amount.typeText("200")
+    app.buttons["cookedBatchKeyboardDone"].tap()
+    let log = app.buttons["cookedBatchLog"]
+    reveal(log, in: app)
+    log.tap()
+    XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
+    reveal(shortcut, in: app)
+    XCTAssertTrue(shortcut.label.contains("360 g left"), shortcut.label)
+
+    app.tab("Fuel").tap()
+    reveal(shortcut, in: app)
+    XCTAssertTrue(shortcut.label.contains("360 g left"), shortcut.label)
+    shortcut.tap()
+    XCTAssertEqual(app.staticTexts["cookedBatchRemaining"].label, "360 g left")
+    app.navigationBars["Fictional chicken and rice"].buttons["Cancel"].tap()
+    XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
+    XCTAssertTrue(shortcut.label.contains("360 g left"), shortcut.label)
+  }
+
+  @MainActor func testCameraResultCorrectionCarriesTheScannedCodeAndCanBeCanceled() {
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "--progress-ui-testing", "--barcode-fixture", "--scanner-result-fixture",
+    ]
+    app.launch()
+    app.openFoodLibrary()
+    app.buttons["openBarcode"].tap()
+    let input = app.textFields["barcodeLookupCode"]
+    input.replaceText("811620021951")
+    app.buttons["barcodeKeyboardDone"].tap()
+
+    app.buttons["barcodeOpenCamera"].tap()
+    XCTAssertTrue(app.staticTexts["scanName"].waitForExistence(timeout: 10))
+    let correction = app.buttons["scanResultCorrect"]
+    reveal(correction, in: app)
+    correction.tap()
+
+    XCTAssertTrue(app.textFields["personalBarcodeName"].waitForExistence(timeout: 10))
+    let code = app.descendants(matching: .any)["personalBarcodeCode"].firstMatch
+    XCTAssertTrue(code.exists)
+    let displayed = "\(code.label) \(code.value as? String ?? "")"
+    XCTAssertTrue(displayed.contains("012345678905"), displayed)
+    app.buttons["personalBarcodeCancel"].tap()
+    let found = app.staticTexts["foundName"]
+    XCTAssertTrue(found.waitForExistence(timeout: 5))
+    XCTAssertEqual(found.label, "Fictional QA food")
+    XCTAssertEqual(input.value as? String, "012345678905")
+  }
+
   @MainActor func testRememberBarcodeFromLabelThenRescanAndUseTheSavedPortion() {
     let app = XCUIApplication()
     app.launchArguments = ["--progress-ui-testing", "--label-fixture"]
@@ -106,7 +176,7 @@ final class NextWaveUITests: XCTestCase {
     let lookup = app.buttons["barcodeLookup"]
     reveal(lookup, in: app)
     lookup.tap()
-    let remember = app.buttons["barcodeRemember"]
+    let remember = app.buttons["barcodeCorrect"]
     reveal(remember, in: app)
     remember.tap()
     let read = app.buttons["personalBarcodeReadLabel"]

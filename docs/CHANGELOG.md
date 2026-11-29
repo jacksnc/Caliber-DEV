@@ -1,5 +1,10 @@
 # Changelog
 
+## Repeat logging
+
+- Log a serving from the active cooked batch on Today or Fuel.
+- Correct a package label directly from a camera or typed barcode result.
+
 ## Next-wave workflows
 
 - Compare planned dinner and an alternative using the same existing diary.

@@ -37,6 +37,10 @@ struct BarcodeScannerView: View {
   /// Called with the amount chosen on the sheet. The caller opens its editable review after
   /// this camera has closed; nothing is saved from the camera.
   var onReview: ((ScannedPortion?) -> Void)?
+  /// Called with the exact normalized code the sheet's product was found for, when the person
+  /// says it is the wrong product or serving. The caller opens its saved-label form after this
+  /// camera has closed. Nil leaves the correction out of the sheet.
+  var onCorrect: ((String) -> Void)?
 
   var body: some View {
     NavigationStack {
@@ -121,9 +125,10 @@ struct BarcodeScannerView: View {
         }
       }
       .sheet(item: $scanned, onDismiss: resumeScanning) { item in
-        ScannedProductSheet(product: item.product, mealType: mealType) { portion in
-          openReview(portion)
-        }
+        ScannedProductSheet(
+          product: item.product, mealType: mealType,
+          onReview: { portion in openReview(portion) },
+          correction: correction(for: item))
       }
       .onAppear {
         capture.start()
@@ -345,7 +350,7 @@ struct BarcodeScannerView: View {
       isLookingUp = false
       guard !Task.isCancelled, !didFinish else { return }
       if let product = coordinator.product {
-        scanned = ScannedProduct(product: product)
+        scanned = ScannedProduct(product: product, completedCode: coordinator.completedCode)
       } else {
         // Nothing to show yet (not found, offline, or online lookup not allowed): the
         // caller's lookup screen has the permission switch and says why.
@@ -363,10 +368,29 @@ struct BarcodeScannerView: View {
     dismiss()
   }
 
-  /// The sheet's one action. The caller opens its editable review once this camera is gone.
+  /// Keep the lookup and code together when the caller opens the editable review.
   private func openReview(_ portion: ScannedPortion?) {
     didFinish = true
+    if let code = scanned?.completedCode { onScanned(code) }
     onReview?(portion)
+    scanned = nil
+    capture.stop()
+    dismiss()
+  }
+
+  /// The sheet's correction, only when the caller takes it and the lookup finished on a code.
+  private func correction(for item: ScannedProduct) -> ScanCorrection? {
+    guard onCorrect != nil, let code = item.completedCode else { return nil }
+    return ScanCorrection(
+      foundIdentifier: "scanResultCorrect", savedLabelIdentifier: "scanResultEditSaved"
+    ) { openCorrection(code) }
+  }
+
+  /// Wrong product or serving: close the sheet and this camera together, keeping the finished
+  /// lookup, and let the caller open its saved-label form for `code` once the camera is gone.
+  private func openCorrection(_ code: String) {
+    didFinish = true
+    onCorrect?(code)
     scanned = nil
     capture.stop()
     dismiss()

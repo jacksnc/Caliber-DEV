@@ -32,6 +32,9 @@ struct PersonalBarcodeFoodView: View {
         Section {
           LabeledContent("Barcode", value: barcode)
             .frame(minHeight: 48)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Barcode")
+            .accessibilityValue(Text(barcode))
             .accessibilityIdentifier("personalBarcodeCode")
           Text(
             "Use the label on the package you have. Saving remembers these values for this exact barcode on this device only. Nothing is logged until you choose a portion."

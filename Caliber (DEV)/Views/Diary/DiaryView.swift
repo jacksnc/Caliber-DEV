@@ -35,6 +35,7 @@ struct DiaryView: View {
   @State private var entryBeingEdited: DiaryEntry?
   @State private var copyRequest: DiaryCopyRequest?
   @State private var repeatedEntry: DiaryEntry?
+  @State private var batchToLog: CookedBatchLogRequest?
   @State private var navigationPath = NavigationPath()
 
   init(
@@ -55,7 +56,7 @@ struct DiaryView: View {
 
   private var hasOpenEditor: Bool {
     mealTypePresentingSheet != nil || entryBeingEdited != nil || copyRequest != nil
-      || repeatedEntry != nil
+      || repeatedEntry != nil || batchToLog != nil
   }
 
   var body: some View {
@@ -100,6 +101,7 @@ struct DiaryView: View {
         Section {
           daySummary
           TrainingDayPlanCard(date: selectedDate, entries: selectedDayEntries, workouts: workouts)
+          CookedBatchQuickLogButton(date: selectedDate) { batchToLog = $0 }
         }
         ForEach(MealType.allCases) { meal in mealSection(meal) }
       }
@@ -131,6 +133,9 @@ struct DiaryView: View {
             date: selectedDate)
         }
       }
+    }
+    .sheet(item: $batchToLog, onDismiss: applyWidgetRequest) { request in
+      CookedBatchQuickLogSheet(request: request)
     }
     .sheet(item: $entryBeingEdited, onDismiss: applyWidgetRequest) { entry in
       EditDiaryEntryView(entry: entry)

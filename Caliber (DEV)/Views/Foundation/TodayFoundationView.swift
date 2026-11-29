@@ -22,6 +22,7 @@ struct TodayFoundationView: View {
     let date: Date
   }
   @State private var mealToLog: MealLogRequest?
+  @State private var batchToLog: CookedBatchLogRequest?
   /// The day shown. Refreshed at midnight and when the app returns, so an app left open
   /// overnight does not keep showing yesterday.
   @State private var day = Date.now
@@ -59,6 +60,9 @@ struct TodayFoundationView: View {
         NavigationStack { FoodSearchView(mealType: request.meal, date: request.date) }
           .defersExternalWidgetNavigation()
       }
+      .sheet(item: $batchToLog) { request in
+        CookedBatchQuickLogSheet(request: request)
+      }
     }
     .onChange(of: stack.isEnabled) { _, enabled in
       if !enabled && deckPage == .stack { deckPage = .fuel }
@@ -77,6 +81,7 @@ struct TodayFoundationView: View {
   private var mealRows: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Meals").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+      CookedBatchQuickLogButton(date: day, showsCard: true) { batchToLog = $0 }
       ForEach(MealType.allCases) { meal in
         Button {
           mealToLog = MealLogRequest(meal: meal, date: day)

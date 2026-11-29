@@ -227,7 +227,10 @@ struct FoundationRootView: View {
         if runtime.testing && ProcessInfo.processInfo.arguments.contains("--next-wave-fixture"),
           let container
         {
-          try NextWaveUITestFixture.seed(in: container.mainContext)
+          try NextWaveUITestFixture.seed(
+            in: container.mainContext,
+            priorCookedBatch: ProcessInfo.processInfo.arguments.contains(
+              "--batch-quick-log-fixture"))
         }
       #endif
     } catch { failed = true }

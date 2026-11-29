@@ -1,5 +1,17 @@
 # Decisions — Phase 0, 2026-10-07
 
+## Repeat logging shortcuts
+
+Today and Fuel offer the newest open cooked batch with a positive recorded
+balance. The serving form starts with the latest meal used for that batch, or
+Lunch for its first serving. The date comes from the screen that opened the
+form. My Meals remains the route for selecting and managing other batches.
+
+A product result exposes its package-label correction beside the serving
+review. Camera corrections use the completed lookup's exact code and open
+after the camera closes. Confirming a label changes future lookups for that
+code. Confirming a serving writes the diary entry.
+
 ## Dinner Swap, cooked batches and personal barcodes
 
 Dinner Swap pins one current-day candidate. Each option shows the effect of

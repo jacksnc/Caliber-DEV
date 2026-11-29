@@ -1,5 +1,11 @@
 # Caliber AI handoff
 
+## Repeat logging roadmap
+
+Today and Fuel open a serving form for the newest available cooked batch. The
+barcode result card can open the existing local label correction for both typed
+and camera results. See [entry points, verification and the physical beta task](parallel/roadmap-repeat-logging/SESSION.md).
+
 ## Next-wave implementation
 
 Today has Dinner Swap for saved recipes and restaurant orders. An earlier

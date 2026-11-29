@@ -12,6 +12,20 @@ struct ScannedPortion: Equatable {
 struct ScannedProduct: Identifiable {
   let id = UUID()
   let product: BarcodeNutritionProduct
+  /// The normalized code whose finished lookup found `product`. Only this exact code can be
+  /// corrected from the sheet; nil offers no correction.
+  var completedCode: String? = nil
+}
+
+/// The card's way to fix what a finished lookup found: save the package's own label for that
+/// exact code, or edit or remove the label saved before. It only opens the saved-label form;
+/// nothing is logged from it.
+struct ScanCorrection {
+  /// Identifier of the action on a catalog result ("Wrong product or serving?").
+  let foundIdentifier: String
+  /// Identifier of the action on the person's own saved label.
+  let savedLabelIdentifier: String
+  let action: () -> Void
 }
 
 /// The amount choices on a scanned product: the label's own serving, 100 g when the label gives
@@ -86,6 +100,8 @@ struct ScannedProductPanel: View {
   let reviewIdentifier: String
   /// Called with the amount chosen here; nil is the review's own default amount.
   let onReview: (ScannedPortion?) -> Void
+  /// Shown below the review action only for the exact code the lookup finished on.
+  let correction: ScanCorrection?
   @State private var plan: ScanPortionPlan
   @Environment(\.heliosTheme) private var theme
   @Environment(\.locale) private var locale
@@ -93,13 +109,15 @@ struct ScannedProductPanel: View {
 
   init(
     product: BarcodeNutritionProduct, mealType: MealType, idPrefix: String,
-    reviewIdentifier: String, onReview: @escaping (ScannedPortion?) -> Void
+    reviewIdentifier: String, onReview: @escaping (ScannedPortion?) -> Void,
+    correction: ScanCorrection? = nil
   ) {
     self.product = product
     self.mealType = mealType
     self.idPrefix = idPrefix
     self.reviewIdentifier = reviewIdentifier
     self.onReview = onReview
+    self.correction = correction
     _plan = State(initialValue: ScanPortionPlan(product: product))
   }
 
@@ -110,6 +128,7 @@ struct ScannedProductPanel: View {
       nutrition
       status
       actions
+      if let correction { correctionAction(correction) }
     }
     .font(.body)
     .labelStyle(ScanLabelStyle())
@@ -354,6 +373,40 @@ struct ScannedProductPanel: View {
     .buttonStyle(.heliosPrimary)
     .accessibilityIdentifier(reviewIdentifier)
   }
+
+  // MARK: Correction
+
+  /// A quieter action than the review: the package in hand can differ from the record, so the
+  /// person can save its label for this exact code, or change the label they saved before.
+  private func correctionAction(_ correction: ScanCorrection) -> some View {
+    let isSaved = product.isPersonal
+    let title: LocalizedStringKey =
+      isSaved ? "Edit or Remove Saved Label" : "Wrong product or serving?"
+    let note: LocalizedStringKey =
+      isSaved
+      ? "You saved this label for this exact barcode on this device."
+      : "Check the label on your package and save it for this exact barcode. Nothing is logged."
+    return VStack(alignment: .leading, spacing: HeliosTokens.space(1)) {
+      Button(action: correction.action) {
+        Text(title)
+          .heliosFont(.bodyStrong)
+          .foregroundStyle(theme.palette.accent.base.color)
+          .multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+          .contentShape(Rectangle())
+      }
+      // Plain, so a list row holding this card does not trigger every button in it.
+      .buttonStyle(.plain)
+      .accessibilityIdentifier(
+        isSaved ? correction.savedLabelIdentifier : correction.foundIdentifier)
+      Text(note)
+        .heliosFont(.footnote)
+        .foregroundStyle(theme.palette.text.secondary.color)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
 }
 
 /// Look book: the product sheet that rises over the camera after a barcode is read.
@@ -361,12 +414,14 @@ struct ScannedProductSheet: View {
   let product: BarcodeNutritionProduct
   let mealType: MealType
   let onReview: (ScannedPortion?) -> Void
+  /// Shown in the card only when the camera can hand the exact code back for correction.
+  var correction: ScanCorrection? = nil
 
   var body: some View {
     ScrollView {
       ScannedProductPanel(
         product: product, mealType: mealType, idPrefix: "scan",
-        reviewIdentifier: "scanResultReview", onReview: onReview
+        reviewIdentifier: "scanResultReview", onReview: onReview, correction: correction
       )
       .padding(.horizontal, HeliosTokens.space(4))
       .padding(.top, HeliosTokens.space(6))

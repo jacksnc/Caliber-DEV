@@ -46,6 +46,8 @@ private struct BarcodeLookupContent: View {
   @State private var reviewPortion: ScannedPortion?
   /// The camera's sheet asked for the review; it opens once the camera has closed.
   @State private var reviewAfterScanner = false
+  /// The exact code the camera's sheet asked to correct; its form opens once the camera has closed.
+  @State private var correctAfterScanner: String?
   @State private var switchedMode: FoodCaptureMode?
   @Environment(\.dismiss) private var dismiss
   @State private var lookupTask: Task<Void, Never>?
@@ -144,34 +146,33 @@ private struct BarcodeLookupContent: View {
             // scanned one read alike. It only opens the editable review; saving happens there.
             ScannedProductPanel(
               product: product, mealType: mealType, idPrefix: "found",
-              reviewIdentifier: "barcodeReview"
-            ) { portion in
-              reviewPortion = portion
-              showsReview = true
-            }
+              reviewIdentifier: "barcodeReview",
+              onReview: { portion in
+                reviewPortion = portion
+                showsReview = true
+              },
+              // Only for the exact code the field still holds; the form saves to that code.
+              correction: rememberableCode.map { exact in
+                ScanCorrection(
+                  foundIdentifier: "barcodeCorrect", savedLabelIdentifier: "barcodeEditSaved"
+                ) { rememberTarget = RememberedCode(id: exact) }
+              }
+            )
             .caliberCardRow()
             .id(product.barcode + (product.isPersonal ? ":personal" : ""))
           }
         }
-        if let rememberable = rememberableCode {
+        // A finished lookup that found nothing; a found product offers its correction in its card.
+        if coordinator.product == nil, let rememberable = rememberableCode {
           Section {
-            if coordinator.product?.isPersonal == true {
-              Button("Edit or Remove Saved Label") {
-                rememberTarget = RememberedCode(id: rememberable)
-              }
-              .frame(minHeight: 48).accessibilityIdentifier("barcodeEditSaved")
-              Text("You saved this label for this exact barcode on this device.")
-                .font(.footnote)
-            } else {
-              Button("Remember This Barcode") {
-                rememberTarget = RememberedCode(id: rememberable)
-              }
-              .frame(minHeight: 48).accessibilityIdentifier("barcodeRemember")
-              Text(
-                "Wrong or missing product? Check the label on your package and save it for this code. Nothing is logged."
-              )
-              .font(.footnote)
+            Button("Remember This Barcode") {
+              rememberTarget = RememberedCode(id: rememberable)
             }
+            .frame(minHeight: 48).accessibilityIdentifier("barcodeRemember")
+            Text(
+              "Wrong or missing product? Check the label on your package and save it for this code. Nothing is logged."
+            )
+            .font(.footnote)
           }
         }
         Section {
@@ -190,17 +191,9 @@ private struct BarcodeLookupContent: View {
           .frame(minWidth: 48, minHeight: 48).accessibilityIdentifier("barcodeKeyboardDone")
       }
     }
-    .fullScreenCover(isPresented: $showsScanner, onDismiss: openRequestedReview) {
+    .fullScreenCover(isPresented: $showsScanner, onDismiss: openRequestedAfterScanner) {
       BarcodeScannerView(
-        onScanned: { value in
-          // A code the camera already looked up keeps that result, so it can be remembered.
-          if value != code, coordinator.completedCode != nil,
-            (try? BarcodeValue.normalize(value)) == coordinator.completedCode
-          {
-            keepsScannerLookup = true
-          }
-          code = value
-        },
+        onScanned: { value in adoptScannerCode(value) },
         onSwitchMode: { mode in
           if mode == .search {
             // Back to food search, which this screen was opened from.
@@ -213,6 +206,12 @@ private struct BarcodeLookupContent: View {
         onReview: { portion in
           reviewPortion = portion
           reviewAfterScanner = true
+        },
+        onCorrect: { completed in
+          // The field takes the camera's code now, before the camera closes, so this screen
+          // never shows the camera's product beside a code typed earlier.
+          adoptScannerCode(completed)
+          correctAfterScanner = completed
         })
     }
     .sheet(isPresented: $showsManualFood) {
@@ -257,9 +256,29 @@ private struct BarcodeLookupContent: View {
     }
   }
 
-  /// The camera's result sheet asked for the review. It opens here once the camera is gone,
-  /// on the same editable screen as a typed code.
-  private func openRequestedReview() {
+  /// Puts a code from the camera in the field. A code the camera already looked up keeps that
+  /// result, so it can be reviewed, remembered or corrected.
+  private func adoptScannerCode(_ value: String) {
+    if value != code, coordinator.completedCode != nil,
+      (try? BarcodeValue.normalize(value)) == coordinator.completedCode
+    {
+      keepsScannerLookup = true
+    }
+    code = value
+  }
+
+  /// The camera's result sheet asked for the review or the saved-label form. It opens here once
+  /// the camera is gone: the review on the same editable screen as a typed code, the form for
+  /// the exact code the camera finished on.
+  private func openRequestedAfterScanner() {
+    if let target = correctAfterScanner {
+      correctAfterScanner = nil
+      reviewAfterScanner = false
+      // The same exact-code guard as the card's own action.
+      guard rememberableCode == target else { return }
+      rememberTarget = RememberedCode(id: target)
+      return
+    }
     guard reviewAfterScanner else { return }
     reviewAfterScanner = false
     showsReview = true

@@ -1,7 +1,98 @@
+import CaliberCore
 import HeliosDesign
 import SwiftData
 import SwiftUI
 import UIKit
+
+/// A dated serving draft opened from Today or Fuel.
+struct CookedBatchLogRequest: Identifiable {
+  let id = UUID()
+  let batch: CookedRecipeBatch
+  let mealType: MealType
+  let date: Date
+}
+
+struct CookedBatchQuickLogButton: View {
+  @EnvironmentObject private var runtime: FoundationRuntime
+  @Environment(\.locale) private var locale
+  @Environment(\.heliosTheme) private var theme
+  @Query(
+    filter: #Predicate<CookedRecipeBatch> { $0.finishedAt == nil },
+    sort: \CookedRecipeBatch.createdAt, order: .reverse)
+  private var activeBatches: [CookedRecipeBatch]
+  @Query(
+    filter: #Predicate<DiaryEntry> { $0.cookedBatchID != nil }, sort: \DiaryEntry.date,
+    order: .reverse)
+  private var servings: [DiaryEntry]
+  let date: Date
+  let showsCard: Bool
+  let open: (CookedBatchLogRequest) -> Void
+
+  init(date: Date, showsCard: Bool = false, open: @escaping (CookedBatchLogRequest) -> Void) {
+    self.date = date
+    self.showsCard = showsCard
+    self.open = open
+  }
+
+  var body: some View {
+    if !runtime.settings.hideNumbers, let next = availableBatch {
+      let batch = next.batch
+      let amount = CookedBatchText.amount(next.remaining, batch.basis.unitLabel, locale)
+      Button {
+        let lastMeal = servings.first { $0.cookedBatchID == batch.id }?.mealType
+        open(CookedBatchLogRequest(batch: batch, mealType: lastMeal ?? .lunch, date: date))
+      } label: {
+        Label {
+          VStack(alignment: .leading, spacing: 4) {
+            Text("Log a Batch Serving").heliosFont(.bodyStrong)
+            Text("\(batch.recipeName) · \(amount) left")
+              .heliosFont(.footnote)
+              .foregroundStyle(theme.palette.text.secondary.color)
+          }
+          .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+          Image(systemName: "scalemass")
+            .foregroundStyle(theme.palette.accent.base.color)
+        }
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .padding(.horizontal, showsCard ? 16 : 0)
+        .background {
+          if showsCard { GlassBackground(level: .base, cornerRadius: 16) }
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("cookedBatchQuickLog")
+    }
+  }
+
+  /// Empty and finished batches remain manageable in My Meals.
+  private var availableBatch: (batch: CookedRecipeBatch, remaining: Double)? {
+    for batch in activeBatches {
+      let remaining = CookedRecipeBatchEditor.usage(for: batch, entries: servings).remaining
+      if remaining > 0 { return (batch, remaining) }
+    }
+    return nil
+  }
+}
+
+struct CookedBatchQuickLogSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  let request: CookedBatchLogRequest
+
+  var body: some View {
+    NavigationStack {
+      CookedBatchDetailView(
+        batch: request.batch, mealType: request.mealType, date: request.date, quickLog: true
+      )
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+      }
+    }
+    .defersExternalWidgetNavigation()
+  }
+}
 
 /// Every cooked batch, including batches whose saved recipe was later deleted.
 struct CookedRecipeBatchesView: View {
@@ -60,7 +151,9 @@ struct CookedRecipeBatchesView: View {
 struct CookedBatchDetailView: View {
   @Environment(\.locale) private var locale
   @Environment(\.modelContext) private var context
+  @Environment(\.dismiss) private var dismiss
   let batch: CookedRecipeBatch
+  let quickLog: Bool
   @Query private var entries: [DiaryEntry]
   @State private var mealType: MealType
   @State private var date: Date
@@ -70,8 +163,9 @@ struct CookedBatchDetailView: View {
   @State private var status: String?
   @State private var error: String?
 
-  init(batch: CookedRecipeBatch, mealType: MealType, date: Date) {
+  init(batch: CookedRecipeBatch, mealType: MealType, date: Date, quickLog: Bool = false) {
     self.batch = batch
+    self.quickLog = quickLog
     let batchID: UUID? = batch.id
     _entries = Query(
       filter: #Predicate<DiaryEntry> { $0.cookedBatchID == batchID },
@@ -100,22 +194,35 @@ struct CookedBatchDetailView: View {
   var body: some View {
     Form {
       Group {
-        stateSection
-        if batch.finishedAt == nil { logSection }
-        correctionSection
-        servingsSection
-        Section {
-          Button(batch.finishedAt == nil ? "Finish Batch" : "Reopen Batch") {
-            perform {
-              try CookedRecipeBatchEditor.setFinished(
-                batch.finishedAt == nil, batch: batch, in: context)
-              return nil
-            }
+        if quickLog {
+          Section {
+            remainingText
+          } footer: {
+            Text("Based on servings, shared food and discarded food you recorded.")
           }
-          .frame(minHeight: 48)
-          .accessibilityIdentifier("cookedBatchFinish")
-        } footer: {
-          Text("Finishing hides the batch from Active. Logged servings stay in your diary.")
+          if batch.finishedAt != nil {
+            Section { Text("This batch is finished. Reopen it in My Meals to log a serving.") }
+          }
+        } else {
+          stateSection
+        }
+        if batch.finishedAt == nil { logSection }
+        if !quickLog {
+          correctionSection
+          servingsSection
+          Section {
+            Button(batch.finishedAt == nil ? "Finish Batch" : "Reopen Batch") {
+              perform {
+                try CookedRecipeBatchEditor.setFinished(
+                  batch.finishedAt == nil, batch: batch, in: context)
+                return nil
+              }
+            }
+            .frame(minHeight: 48)
+            .accessibilityIdentifier("cookedBatchFinish")
+          } footer: {
+            Text("Finishing hides the batch from Active. Logged servings stay in your diary.")
+          }
         }
         if let status {
           Section {
@@ -141,10 +248,15 @@ struct CookedBatchDetailView: View {
     }
   }
 
+  private var remainingText: some View {
+    Text("\(CookedBatchText.amount(usage.remaining, unit, locale)) left")
+      .font(.headline)
+      .accessibilityIdentifier("cookedBatchRemaining")
+  }
+
   private var stateSection: some View {
     Section {
-      Text("\(CookedBatchText.amount(usage.remaining, unit, locale)) left")
-        .font(.headline).accessibilityIdentifier("cookedBatchRemaining")
+      remainingText
       LabeledContent("Batch", value: CookedBatchText.amount(usage.total, unit, locale))
       LabeledContent("Eaten", value: CookedBatchText.amount(usage.eaten, unit, locale))
       LabeledContent("Shared", value: CookedBatchText.amount(usage.shared, unit, locale))
@@ -186,14 +298,20 @@ struct CookedBatchDetailView: View {
         ForEach(MealType.allCases) { Text($0.displayName).tag($0) }
       }
       .accessibilityIdentifier("cookedBatchMeal")
-      DatePicker("Date", selection: $date, displayedComponents: .date)
-        .accessibilityIdentifier("cookedBatchDate")
+      if quickLog {
+        LabeledContent("Diary date", value: date.formatted(date: .abbreviated, time: .omitted))
+          .accessibilityIdentifier("cookedBatchQuickLogDate")
+      } else {
+        DatePicker("Date", selection: $date, displayedComponents: .date)
+          .accessibilityIdentifier("cookedBatchDate")
+      }
       Button("Add to Diary") {
         guard let amountValue else { return }
         perform {
           try CookedRecipeBatchEditor.log(
             amount: amountValue, from: batch, date: date, mealType: mealType, in: context)
           amount = ""
+          if quickLog { dismiss() }
           return "Added to \(mealType.displayName)"
         }
       }
