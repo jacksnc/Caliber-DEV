@@ -1,5 +1,12 @@
 # Caliber AI handoff
 
+## Next-wave discovery — 2026-11-28
+
+[The next-wave roadmap](parallel/next-wave/ROADMAP.md) prioritizes comparing a
+planned dinner with a saved alternative. It also proposes a batch counter,
+user-directed training block review and remembering confirmed package labels
+by barcode. The roadmap records the first slice and beta test for each idea.
+
 ## Lifter workflows — 2026-11-28
 
 Food and barcode review now show nutrition balances before and after the
