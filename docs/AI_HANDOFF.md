@@ -1,5 +1,15 @@
 # Caliber AI handoff
 
+## Feature discovery — 2026-11-28
+
+The next product experiment is a portion-impact preview on the existing
+packaged-food review. The leading differentiator to test is a same-lift
+comparison that connects completed working sets with the two dates’ saved food
+logs. Each concept has a focused beta task and a success criterion in
+[Product discovery](parallel/feature-discovery/PRODUCT_DISCOVERY.md).
+Keep physical-iPhone checks for the current food library, widgets and Health
+in the beta baseline. This checkpoint only changes planning documents.
+
 ## Today nutrition streaks — 2026-11-19
 
 Today has a seven-date strip using the selected week start. Tap Streaks to turn
