@@ -1,5 +1,20 @@
 # How Caliber calculates
 
+## Dinner comparisons and cooked recipe batches
+
+Each Dinner Swap option adds one reviewed portion to the existing selected
+date's diary totals. Today's goal uses the existing Profile values and
+optional Health energy adjustment. A planned portion enters the diary when
+the user confirms the dinner.
+
+Cooked batch nutrition is frozen from the complete saved recipe at batch
+creation. The amount logged divided by the measured cooked yield or explicit
+portion count determines its share of the batch nutrition. Remaining quantity
+is the starting amount minus the diary's linked quantities, the shared amount
+and the discarded amount. A diary quantity edit changes how much was eaten.
+Personal barcode labels use the confirmed per-serving values and grams only
+when explicitly supplied.
+
 ## Portion preview, lift comparison and day plans
 
 The portion preview takes the saved food totals for the selected date, adds the

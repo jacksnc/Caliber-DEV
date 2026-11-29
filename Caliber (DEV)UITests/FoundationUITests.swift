@@ -52,6 +52,7 @@ final class FoundationUITests: XCTestCase {
     app.switches["hideNumbers"].coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
     XCTAssertTrue(app.navigationBars["Your Journal"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.tab("Fuel").exists)
+    XCTAssertFalse(app.buttons["openDinnerSwap"].exists)
     app.buttons["Add a Photo or Note"].tap()
     XCTAssertTrue(app.textViews["progressNotes"].waitForExistence(timeout: 5))
     XCTAssertFalse(app.textFields["progressWeight"].exists)

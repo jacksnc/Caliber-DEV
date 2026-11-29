@@ -13,7 +13,7 @@ struct BarcodeNutritionProduct: Equatable, Sendable {
   let basisDescription: String
   /// Explicit mass for this basis; nil for volumes. Never equate ml and g.
   let basisGrams: Double?
-  let sourceURL: URL
+  let sourceURL: URL?
   let sourceName: String
   let attribution: String
   var sourceNote =

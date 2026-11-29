@@ -95,13 +95,15 @@ struct WorkoutComparisonView: View {
         LabeledContent("Set \(index + 1)", value: reading(set))
           .accessibilityLabel("Set \(index + 1), \(weight(set)), \(set.repetitions) reps")
       }
-      if !hidesNutrition { foodRows(food[day], day: day) }
+      if !hidesNutrition { foodRows(food[day], day: day, isEarlier: session.id == selected?.id) }
     } header: {
       Text("\(title) · \(day.formatted(.dateTime.weekday(.abbreviated).month().day().year()))")
     }
   }
 
-  @ViewBuilder private func foodRows(_ value: WorkoutComparisonFood?, day: Date) -> some View {
+  @ViewBuilder private func foodRows(_ value: WorkoutComparisonFood?, day: Date, isEarlier: Bool)
+    -> some View
+  {
     switch value {
     case nil:
       Text(foodFailed ? "Food for this date could not be loaded." : "Loading food…")
@@ -137,11 +139,12 @@ struct WorkoutComparisonView: View {
       .fixedSize(horizontal: false, vertical: true)
       .accessibilityElement(children: .combine)
       NavigationLink {
-        WorkoutComparisonFoodDayView(day: day)
+        WorkoutComparisonFoodDayView(day: day, allowsReuse: isEarlier)
       } label: {
         Label("Food logged this date", systemImage: "fork.knife")
       }
-      .accessibilityIdentifier("workoutComparisonFoodDay")
+      .accessibilityIdentifier(
+        isEarlier ? "workoutComparisonEarlierFoodDay" : "workoutComparisonFoodDay")
     }
   }
 
@@ -204,15 +207,17 @@ struct WorkoutComparisonView: View {
   }
 }
 
-/// Read-only list of the diary rows saved on one local date, grouped by meal slot.
+/// The dated food log and an optional route to review a meal for Today.
 struct WorkoutComparisonFoodDayView: View {
   let day: Date
+  let allowsReuse: Bool
   @Environment(\.modelContext) private var modelContext
   @Environment(\.calendar) private var calendar
   @Environment(\.locale) private var locale
   @Environment(\.heliosTheme) private var theme
   @EnvironmentObject private var runtime: FoundationRuntime
   @State private var entries: [DiaryEntry] = []
+  @State private var copyRequest: DiaryCopyRequest?
   @State private var loadFailed = false
 
   var body: some View {
@@ -239,6 +244,10 @@ struct WorkoutComparisonFoodDayView: View {
     .toolbar(.visible, for: .navigationBar)
     .navigationBarTitleDisplayMode(.inline)
     .task(id: runtime.settings.hideNumbers) { load() }
+    .sheet(item: $copyRequest) { request in
+      CopyDiaryView(request: request, calendar: calendar)
+        .defersExternalWidgetNavigation()
+    }
   }
 
   @ViewBuilder private func mealSection(_ meal: MealType) -> some View {
@@ -265,6 +274,19 @@ struct WorkoutComparisonFoodDayView: View {
             .fixedSize(horizontal: false, vertical: true)
           }
           .accessibilityElement(children: .combine)
+        }
+        if allowsReuse, !calendar.isDateInToday(day),
+          rows.contains(where: { (try? DiaryRepeatLogger.preview(entries: [$0])) != nil })
+        {
+          Button {
+            let today = Date.now
+            guard !calendar.isDate(day, inSameDayAs: today) else { return }
+            copyRequest = DiaryCopyRequest(date: today, meal: meal, sourceDate: day)
+          } label: {
+            Label("Review for Today", systemImage: "arrow.uturn.forward")
+              .frame(minHeight: 48)
+          }
+          .accessibilityIdentifier("workoutReuseMeal-\(meal.rawValue)")
         }
       }
     }

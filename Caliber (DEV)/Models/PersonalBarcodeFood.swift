@@ -10,7 +10,7 @@ final class PersonalBarcodeFood {
   var id: UUID = UUID()
   /// The 14-digit identity (`BarcodeValue.gtin14`), so UPC-A and its zero-padded EAN-13 or
   /// GTIN-14 forms are the same package. Text, never an integer, so leading zeroes stay.
-  var gtin14: String = ""
+  @Attribute(.unique) var gtin14: String = ""
   /// The normalized code as it is shown (`BarcodeValue.normalize`).
   var barcode: String = ""
   var name: String = ""
@@ -55,8 +55,7 @@ extension PersonalBarcodeFood {
       barcode: barcode, name: name, brand: nil,
       calories: calories, proteinGrams: proteinGrams, carbGrams: carbGrams, fatGrams: fatGrams,
       basisDescription: servingDescription, basisGrams: servingGrams,
-      // A Caliber URL with no route: the record has no outside source to open.
-      sourceURL: URL(string: "caliber://personal-barcode/" + gtin14)!,
+      sourceURL: nil,
       sourceName: Self.sourceName,
       attribution: "You confirmed this label for this barcode on this device.",
       sourceNote:
@@ -103,7 +102,11 @@ struct PersonalBarcodeFoodDraft: Equatable {
   /// Fills the fields the on-device label reader found; the person still checks each one.
   mutating func apply(_ prefill: FoodEntryPrefill) {
     if !prefill.name.isEmpty { name = prefill.name }
-    if !prefill.servingDescription.isEmpty { servingDescription = prefill.servingDescription }
+    if !prefill.servingDescription.isEmpty, prefill.servingDescription != servingDescription {
+      servingDescription = prefill.servingDescription
+      // A gram weight confirmed for the old serving cannot carry over to the new one.
+      servingGrams = ""
+    }
     if !prefill.calories.isEmpty { calories = prefill.calories }
     if !prefill.protein.isEmpty { protein = prefill.protein }
     if !prefill.carbs.isEmpty { carbs = prefill.carbs }
@@ -167,71 +170,90 @@ enum PersonalBarcodeFoodError: LocalizedError, Equatable {
 enum PersonalBarcodeFoodStore {
   static func find(_ rawCode: String, in context: ModelContext) -> PersonalBarcodeFood? {
     guard let key = try? BarcodeValue.gtin14(rawCode) else { return nil }
-    return records(for: key, in: context).first
+    return try? record(for: key, in: context)
   }
 
-  /// Stores the confirmed values for this exact code, replacing any earlier saved label.
   @discardableResult
   static func save(
     _ draft: PersonalBarcodeFoodDraft, for rawCode: String, in context: ModelContext,
-    locale: Locale = .current, now: Date = .now
+    locale: Locale = .current, now: Date = .now,
+    persist: (ModelContext) throws -> Void = { try $0.save() }
   ) throws -> PersonalBarcodeFood {
     guard let code = try? BarcodeValue.normalize(rawCode),
       let key = try? BarcodeValue.gtin14(code)
     else { throw PersonalBarcodeFoodError.invalidBarcode }
     let values = try draft.validated(locale: locale)
-    let existing = records(for: key, in: context)
-    let food: PersonalBarcodeFood
-    if let first = existing.first {
-      food = first
-      // A duplicate from an earlier failure would shadow nothing but still take space.
-      for extra in existing.dropFirst() { context.delete(extra) }
-      food.barcode = code
-      food.name = values.name
-      food.servingDescription = values.servingDescription
-      food.servingGrams = values.servingGrams
-      food.calories = values.totals.calories
-      food.proteinGrams = values.totals.protein
-      food.carbGrams = values.totals.carbs
-      food.fatGrams = values.totals.fat
-      food.updatedAt = now
-    } else {
-      food = PersonalBarcodeFood(
+    let existing = try record(for: key, in: context)
+    let previous = existing?.product
+    let previousDate = existing?.updatedAt
+    let food =
+      existing
+      ?? PersonalBarcodeFood(
         gtin14: key, barcode: code, name: values.name,
         servingDescription: values.servingDescription, servingGrams: values.servingGrams,
         calories: values.totals.calories, proteinGrams: values.totals.protein,
         carbGrams: values.totals.carbs, fatGrams: values.totals.fat, now: now)
+    if existing == nil {
       context.insert(food)
+    } else {
+      assign(values, barcode: code, date: now, to: food)
     }
     do {
-      try context.save()
+      try persist(context)
     } catch {
-      context.rollback()
+      if let previous, let previousDate {
+        let old = PersonalBarcodeFoodDraft.Values(
+          name: previous.name, servingDescription: previous.basisDescription,
+          servingGrams: previous.basisGrams,
+          totals: MacroTotals(
+            calories: previous.calories, protein: previous.proteinGrams,
+            carbs: previous.carbGrams, fat: previous.fatGrams))
+        assign(old, barcode: previous.barcode, date: previousDate, to: food)
+      } else {
+        context.delete(food)
+      }
       throw PersonalBarcodeFoodError.storeFailed
     }
     return food
   }
 
-  /// Removes the saved label for this code. Diary entries logged from it keep their own copy.
   @discardableResult
   static func remove(_ rawCode: String, in context: ModelContext) throws -> Bool {
     guard let key = try? BarcodeValue.gtin14(rawCode) else { return false }
-    let existing = records(for: key, in: context)
-    guard !existing.isEmpty else { return false }
-    for food in existing { context.delete(food) }
+    // Isolate the delete so a failed save can leave the shared context alone.
+    let removal = ModelContext(context.container)
+    removal.autosaveEnabled = false
+    guard let food = try record(for: key, in: removal) else { return false }
+    removal.delete(food)
     do {
-      try context.save()
+      try removal.save()
     } catch {
-      context.rollback()
       throw PersonalBarcodeFoodError.storeFailed
     }
     return true
   }
 
-  private static func records(for key: String, in context: ModelContext) -> [PersonalBarcodeFood] {
-    let descriptor = FetchDescriptor<PersonalBarcodeFood>(
-      predicate: #Predicate { $0.gtin14 == key },
-      sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])
-    return (try? context.fetch(descriptor)) ?? []
+  private static func record(for key: String, in context: ModelContext) throws
+    -> PersonalBarcodeFood?
+  {
+    var descriptor = FetchDescriptor<PersonalBarcodeFood>(
+      predicate: #Predicate { $0.gtin14 == key })
+    descriptor.fetchLimit = 1
+    return try context.fetch(descriptor).first
+  }
+
+  private static func assign(
+    _ values: PersonalBarcodeFoodDraft.Values, barcode: String, date: Date,
+    to food: PersonalBarcodeFood
+  ) {
+    food.barcode = barcode
+    food.name = values.name
+    food.servingDescription = values.servingDescription
+    food.servingGrams = values.servingGrams
+    food.calories = values.totals.calories
+    food.proteinGrams = values.totals.protein
+    food.carbGrams = values.totals.carbs
+    food.fatGrams = values.totals.fat
+    food.updatedAt = date
   }
 }

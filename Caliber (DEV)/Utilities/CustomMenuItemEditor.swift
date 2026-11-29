@@ -91,7 +91,12 @@ enum CustomMenuItemEditor {
         // These foods already contain their own nutrition and names. Remove just
         // the optional provenance link so a deleted menu row cannot affect them.
         linkedFoods.forEach { $0.menuItem = nil }
+        // Detach the children before deleting either side so a failed write
+        // cannot leave a deferred cascade queued against the restored parent.
+        item.modifiers = []
+        context.processPendingChanges()
         context.delete(item)
+        modifiers.forEach { context.delete($0) }
         do {
             try persist(context)
         } catch {

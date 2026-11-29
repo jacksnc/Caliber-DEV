@@ -89,6 +89,22 @@ final class TrainProfileUITests: XCTestCase {
     XCTAssertTrue(
       app.staticTexts["Fictional oats and berries"].waitForExistence(timeout: 5)
         || app.staticTexts["Fictional daily total"].exists)
+
+    app.navigationBars.buttons.firstMatch.tap()
+    let earlier = app.buttons["workoutComparisonEarlierFoodDay"].firstMatch
+    for _ in 0..<6 where !earlier.isHittable { app.swipeUp() }
+    XCTAssertTrue(earlier.isHittable)
+    earlier.tap()
+    let review = app.buttons["workoutReuseMeal-dinner"]
+    XCTAssertTrue(review.waitForExistence(timeout: 5))
+    review.tap()
+    XCTAssertTrue(app.navigationBars["Copy Foods"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Fictional daily total"].exists)
+    app.buttons["copyConfirm"].tap()
+    XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+    app.buttons["Done"].tap()
+    app.tab("Fuel").tap()
+    XCTAssertEqual(app.staticTexts["diaryCalories"].label, "3562 calories")
   }
 
   @MainActor func testWorkoutSetSavesAndFinishedWorkoutAppearsInHistory() {

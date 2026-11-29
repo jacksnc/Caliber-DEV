@@ -6,7 +6,7 @@
 import Foundation
 
 /// A plain (non-SwiftData) value type for holding summed-up macro values.
-struct MacroTotals: Equatable {
+struct MacroTotals: Codable, Equatable {
     var calories: Double = 0
     var protein: Double = 0
     var carbs: Double = 0

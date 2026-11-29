@@ -172,7 +172,7 @@ private final class LocalBarcodeFixture: BarcodeService {
       #expect(product.fatGrams == fat)
       #expect(product.basisGrams == nil)
       #expect(product.basisDescription.contains("414"))
-      #expect(product.sourceURL.host == "fairlife.com")
+      #expect(product.sourceURL?.host == "fairlife.com")
     }
   }
 }

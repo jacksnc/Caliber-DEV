@@ -1,5 +1,13 @@
 # Changelog
 
+## Next-wave workflows
+
+- Compare planned dinner and an alternative using the same existing diary.
+- Review a meal from an earlier matched lift before copying it to today.
+- Track logged, shared and discarded amounts from a measured recipe batch.
+- Remember a confirmed package label for an exact barcode on the device.
+- Keep custom restaurant modifiers when a menu deletion fails to save.
+
 ## 2026-11-28 — Lifter workflows
 
 - Preview the calorie and macro balances a reviewed portion would leave.

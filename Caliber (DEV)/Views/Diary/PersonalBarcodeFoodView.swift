@@ -24,6 +24,7 @@ struct PersonalBarcodeFoodView: View {
   @State private var confirmsRemoval = false
   @State private var errorText: String?
   @State private var readNote: String?
+  @FocusState private var focusedField: String?
 
   var body: some View {
     Form {
@@ -60,9 +61,11 @@ struct PersonalBarcodeFoodView: View {
 
         Section("Label") {
           TextField("Food Name", text: $draft.name)
+            .focused($focusedField, equals: "name")
             .frame(minHeight: 48)
             .accessibilityIdentifier("personalBarcodeName")
           TextField("Serving, as printed (1 bottle, 340 ml)", text: $draft.servingDescription)
+            .focused($focusedField, equals: "serving")
             .frame(minHeight: 48)
             .accessibilityIdentifier("personalBarcodeServing")
           numberField(
@@ -71,7 +74,8 @@ struct PersonalBarcodeFoodView: View {
         }
 
         Section {
-          numberField("Calories", text: $draft.calories, unit: "kcal", id: "personalBarcodeCalories")
+          numberField(
+            "Calories", text: $draft.calories, unit: "kcal", id: "personalBarcodeCalories")
           numberField("Protein", text: $draft.protein, unit: "g", id: "personalBarcodeProtein")
           numberField("Carbs", text: $draft.carbs, unit: "g", id: "personalBarcodeCarbs")
           numberField("Fat", text: $draft.fat, unit: "g", id: "personalBarcodeFat")
@@ -114,6 +118,10 @@ struct PersonalBarcodeFoodView: View {
       ToolbarItem(placement: .cancellationAction) {
         Button("Cancel") { dismiss() }.accessibilityIdentifier("personalBarcodeCancel")
       }
+      ToolbarItem(placement: .keyboard) {
+        Button("Done") { focusedField = nil }
+          .accessibilityIdentifier("personalBarcodeKeyboardDone")
+      }
     }
     .navigationDestination(isPresented: $showsLabelScanner) {
       LabelScannerView(mealType: mealType, date: date) { prefill in
@@ -142,6 +150,7 @@ struct PersonalBarcodeFoodView: View {
       HStack(spacing: HeliosTokens.space(1)) {
         TextField("0", text: text)
           .keyboardType(.decimalPad)
+          .focused($focusedField, equals: id)
           .multilineTextAlignment(.trailing)
           .accessibilityLabel(title)
           .accessibilityIdentifier(id)

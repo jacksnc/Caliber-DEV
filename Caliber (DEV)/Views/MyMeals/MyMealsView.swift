@@ -112,7 +112,10 @@ struct MyMealsView: View {
     }
     .sheet(isPresented: $creating) { RecipeEditorView() }
     .sheet(item: $editing) { RecipeEditorView(meal: $0) }
-    .sheet(item: $startingBatch) { StartCookedBatchView(meal: $0) }
+    .sheet(item: $startingBatch) { meal in
+      StartCookedBatchView(meal: meal)
+        .defersExternalWidgetNavigation()
+    }
     .sheet(item: $quickReviewTarget) { target in
       FoodEntryPass2QuickReviewSheet(target: target, mealType: mealType, date: date)
     }

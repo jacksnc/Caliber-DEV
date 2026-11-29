@@ -1,5 +1,12 @@
 # Caliber AI handoff
 
+## Next-wave implementation
+
+Today has Dinner Swap for saved recipes and restaurant orders. An earlier
+matched lift's dated food log can open a meal copy review for today. My Meals
+tracks measured cooked batches, and Barcode can remember a user-reviewed label
+for one exact code. See [verification and entry points](parallel/next-wave-build/SESSION.md).
+
 ## Next-wave discovery — 2026-11-28
 
 [The next-wave roadmap](parallel/next-wave/ROADMAP.md) prioritizes comparing a

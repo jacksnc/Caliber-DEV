@@ -258,8 +258,12 @@ struct CustomMenuItemEditorTests {
     func failedDeleteRestoresRelationships() throws {
         let fixture = try makeFixture()
         let modifier = MenuItemModifier(name: "Extra", calorieDelta: 10)
+        // Start with a persisted modifier so the failure exercises the delete itself.
+        fixture.context.insert(modifier)
         fixture.item.modifiers = [modifier]
         try fixture.context.save()
+        let setupReader = ModelContext(fixture.container)
+        try #require(try setupReader.fetchCount(FetchDescriptor<MenuItemModifier>()) == 1)
         fixture.food.name = "Unrelated pending edit"
         let itemID = fixture.item.id
 

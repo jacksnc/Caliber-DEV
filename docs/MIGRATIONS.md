@@ -1,5 +1,14 @@
 # Migration contract v1
 
+## Next-wave workflows
+
+Add `DinnerSwapPlan`, `CookedRecipeBatch` and `PersonalBarcodeFood` to the live
+SwiftData schema. Add an optional `DiaryEntry.cookedBatchID` so existing diary
+rows reopen with their prior values and an empty batch link. New dinner and
+package snapshots live in the local SwiftData store. The legacy export rehearsal
+covers its supported schema. A future portable export format needs to include
+the new records and their links.
+
 ## Lifter workflows
 
 The local SwiftData store adds `SavedRestaurantOrder` and `TrainingDayPlan`.

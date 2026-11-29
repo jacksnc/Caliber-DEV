@@ -25,7 +25,7 @@ struct BarcodeLookupTests {
     #expect(product.basisDescription == "1 serving (30 g) · as sold")
     #expect(product.attribution.contains("Community data"))
     #expect(product.attribution.contains("ODbL"))
-    #expect(product.sourceURL.host == "world.openfoodfacts.org")
+    #expect(product.sourceURL?.host == "world.openfoodfacts.org")
     #expect(product.brand == nil)
   }
 

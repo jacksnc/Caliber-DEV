@@ -19,6 +19,7 @@ struct SavedMealDetailView: View {
   @State private var carbs = ""
   @State private var fat = ""
   @State private var didSave = false
+  @State private var startingBatch = false
   @State private var error: String?
 
   init(
@@ -66,6 +67,17 @@ struct SavedMealDetailView: View {
           Text("Nutrition for this Portion")
         }
         if !didSave { PortionImpactSection(portion: finalTotals, date: date) }
+        if onDismiss == nil, batch != nil {
+          Section {
+            Button {
+              startingBatch = true
+            } label: {
+              Label("Start Cooked Batch", systemImage: "scalemass")
+                .frame(minHeight: 48)
+            }
+            .accessibilityIdentifier("startCookedBatchFromRecipe")
+          }
+        }
         Section {
           Picker("Unit", selection: $unit) {
             ForEach(
@@ -139,6 +151,10 @@ struct SavedMealDetailView: View {
     .caliberScreen()
     .scrollDismissesKeyboard(.interactively)
     .navigationTitle(meal.name)
+    .sheet(isPresented: $startingBatch) {
+      StartCookedBatchView(meal: meal)
+        .defersExternalWidgetNavigation()
+    }
     .toolbar(.visible, for: .navigationBar)
     .toolbar {
       if let onDismiss {

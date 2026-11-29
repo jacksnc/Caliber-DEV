@@ -254,8 +254,10 @@ struct FoodNutritionReviewView: View {
             .heliosFont(.footnote)
             .foregroundStyle(theme.palette.text.secondary.color)
             .fixedSize(horizontal: false, vertical: true)
-          Link("View Source", destination: reference.sourceURL)
-            .frame(minHeight: 48)
+          if let sourceURL = reference.sourceURL {
+            Link("View Source", destination: sourceURL)
+              .frame(minHeight: 48)
+          }
           Text(
             "Logging saves an independent diary snapshot so future food or menu edits never alter past days. Changing the amount resets macro edits; changing units keeps the same portion."
           )

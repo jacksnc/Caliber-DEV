@@ -1,6 +1,7 @@
 import HeliosDesign
 import SwiftData
 import SwiftUI
+import UIKit
 
 /// Every cooked batch, including batches whose saved recipe was later deleted.
 struct CookedRecipeBatchesView: View {
@@ -19,7 +20,8 @@ struct CookedRecipeBatchesView: View {
           ContentUnavailableView(
             "No Cooked Batches", systemImage: "scalemass",
             description: Text(
-              "Swipe right on a saved recipe in My Meals and choose Start Batch after you cook it."))
+              "Swipe right on a saved recipe in My Meals and choose Start Batch after you cook it.")
+          )
         }
         section("Active", batches.filter { $0.finishedAt == nil })
         section("Finished", batches.filter { $0.finishedAt != nil })
@@ -128,6 +130,15 @@ struct CookedBatchDetailView: View {
     .caliberScreen()
     .scrollDismissesKeyboard(.interactively)
     .navigationTitle(batch.recipeName)
+    .toolbar {
+      ToolbarItem(placement: .keyboard) {
+        Button("Done") {
+          UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+        .accessibilityIdentifier("cookedBatchKeyboardDone")
+      }
+    }
   }
 
   private var stateSection: some View {

@@ -95,6 +95,9 @@ struct TodayFoundationView: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Log food to \(meal.displayName)")
         .accessibilityIdentifier("todayLogMeal-\(meal.rawValue)")
+        if meal == .dinner {
+          DinnerSwapButton(date: day, entries: diary)
+        }
       }
     }
   }

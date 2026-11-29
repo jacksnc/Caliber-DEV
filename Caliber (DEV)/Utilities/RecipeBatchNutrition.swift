@@ -6,7 +6,7 @@ struct RecipeNutritionIngredient {
   let quantity: Double
 }
 
-enum RecipePortionUnit: String, CaseIterable, Identifiable {
+enum RecipePortionUnit: String, Codable, CaseIterable, Identifiable {
   case servings, cookedGrams
 
   var id: String { rawValue }

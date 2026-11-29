@@ -1,4 +1,5 @@
 import HeliosDesign
+import SwiftData
 import SwiftUI
 
 struct BarcodeFoodLookupView: View {
@@ -238,6 +239,7 @@ private struct BarcodeLookupContent: View {
           onSaved: { personalLabelChanged(target.id, removed: false) },
           onRemoved: { personalLabelChanged(target.id, removed: true) })
       }
+      .defersExternalWidgetNavigation()
     }
     .onChange(of: code) { _, _ in
       personalStatus = nil

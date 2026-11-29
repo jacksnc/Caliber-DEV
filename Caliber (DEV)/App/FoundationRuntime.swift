@@ -200,7 +200,7 @@ struct FoundationRootView: View {
         SavedMeal.self, SavedMealItem.self, SavedRestaurantOrder.self, DiaryEntry.self,
         WeightEntry.self, ProgressEntry.self,
         ProgressPhoto.self, Note.self, UserProfile.self, NutritionGoalSetup.self,
-        TrainingDayPlan.self,
+        TrainingDayPlan.self, DinnerSwapPlan.self, CookedRecipeBatch.self, PersonalBarcodeFood.self,
         TrainingExercise.self, TrainingWorkout.self, TrainingWorkoutExercise.self,
         TrainingWorkoutSet.self,
       ])
@@ -223,6 +223,11 @@ struct FoundationRootView: View {
             fractionalGoals: ProcessInfo.processInfo.arguments.contains(
               "--profile-fractional-goals"),
             macroStreak: ProcessInfo.processInfo.arguments.contains("--showcase-streaks"))
+        }
+        if runtime.testing && ProcessInfo.processInfo.arguments.contains("--next-wave-fixture"),
+          let container
+        {
+          try NextWaveUITestFixture.seed(in: container.mainContext)
         }
       #endif
     } catch { failed = true }

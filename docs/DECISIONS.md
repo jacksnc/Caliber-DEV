@@ -1,5 +1,22 @@
 # Decisions — Phase 0, 2026-10-07
 
+## Dinner Swap, cooked batches and personal barcodes
+
+Dinner Swap pins one current-day candidate. Each option shows the effect of
+one selected portion against the diary and the existing goal source. The
+confirmed option is saved as an independent meal snapshot and linked to the
+plan to prevent duplicate confirmation. Earlier-session food reuse uses the
+existing explicit copy review.
+
+A cooked batch stores the complete recipe values at the time it is created and
+the measured cooked grams or counted portions. Diary quantities determine what
+was eaten. Shared and discarded quantities have their own fields. Repeating
+historical diary foods creates independent snapshots.
+
+One personal label per canonical GTIN takes precedence locally. It uses the
+person's reviewed serving and values, and its portion review identifies the
+label as personal.
+
 ## Lifter workflows — 2026-11-28
 
 - Portion impact uses the existing review's final draft totals and the same

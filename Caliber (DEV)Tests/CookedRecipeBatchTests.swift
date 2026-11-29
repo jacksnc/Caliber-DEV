@@ -243,8 +243,9 @@ private func entries(_ context: ModelContext) throws -> [DiaryEntry] {
   try context.save()
   var usage = try CookedRecipeBatchEditor.usage(for: batch, in: context)
   #expect(usage.remaining == 0 && usage.excess == 1)
-  #expect(CookedBatchText.summary(batch, usage, locale: Locale(identifier: "en_US")).hasPrefix(
-    "Over by 1 portions"))
+  #expect(
+    CookedBatchText.summary(batch, usage, locale: Locale(identifier: "en_US")).hasPrefix(
+      "Over by 1 portions"))
   // Lowering while still over is allowed; raising is not.
   try CookedRecipeBatchEditor.record(shared: 1.5, discarded: 0, for: batch, in: context)
   #expect(throws: CookedRecipeBatchEditor.BatchError.overUse(available: 1, unit: "portions")) {

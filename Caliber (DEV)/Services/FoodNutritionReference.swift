@@ -9,7 +9,7 @@ struct FoodNutritionReference: Identifiable {
   let basisDescription: String
   let basisGrams: Double?
   let sourceLabel: String
-  let sourceURL: URL
+  let sourceURL: URL?
   let attribution: String
   let sourceNote: String
   var servings: [FoodCatalogServing] = []

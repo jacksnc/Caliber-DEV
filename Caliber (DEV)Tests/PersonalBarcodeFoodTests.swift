@@ -38,7 +38,8 @@ private func memoryContext() throws -> (ModelContainer, ModelContext) {
   return (container, container.mainContext)
 }
 
-@MainActor @Test func personalBarcodeSharesIdentityAcrossGTINFormsAndRejectsBadCheckDigits() throws {
+@MainActor @Test func personalBarcodeSharesIdentityAcrossGTINFormsAndRejectsBadCheckDigits() throws
+{
   let (container, context) = try memoryContext()
   defer { withExtendedLifetime(container) {} }
   let saved = try PersonalBarcodeFoodStore.save(
@@ -213,8 +214,35 @@ private func memoryContext() throws -> (ModelContainer, ModelContext) {
 
 @MainActor @Test func personalBarcodeDraftTakesOnlyValuesTheLabelReaderFound() {
   var draft = fictionalDraft
+  draft.servingGrams = "75"
   draft.apply(FoodEntryPrefill(servingDescription: "1 bottle (355 ml)", calories: "", fat: "3"))
   #expect(draft.name == "Fictional protein shake")
   #expect(draft.servingDescription == "1 bottle (355 ml)")
+  #expect(draft.servingGrams.isEmpty)
   #expect(draft.calories == "150" && draft.fat == "3")
+}
+
+@MainActor @Test func failedPersonalBarcodeUpdateLeavesUnrelatedEditsPending() throws {
+  enum Failure: Error { case refused }
+  let (container, context) = try memoryContext()
+  defer { withExtendedLifetime(container) {} }
+  let english = Locale(identifier: "en_US")
+  let food = try PersonalBarcodeFoodStore.save(
+    fictionalDraft, for: upcA, in: context, locale: english)
+  let other = try PersonalBarcodeFoodStore.save(
+    fictionalDraft, for: "96385074", in: context, locale: english)
+  other.name = "Pending change"
+  var replacement = fictionalDraft
+  replacement.calories = "200"
+  #expect(throws: PersonalBarcodeFoodError.storeFailed) {
+    try PersonalBarcodeFoodStore.save(
+      replacement, for: upcA, in: context, locale: english,
+      persist: { _ in throw Failure.refused })
+  }
+  #expect(food.calories == 150)
+  #expect(other.name == "Pending change")
+  try context.save()
+  let reader = ModelContext(container)
+  #expect(PersonalBarcodeFoodStore.find(upcA, in: reader)?.calories == 150)
+  #expect(PersonalBarcodeFoodStore.find("96385074", in: reader)?.name == "Pending change")
 }
