@@ -262,6 +262,9 @@ struct TrainHomeView: View {
 private struct WorkoutSummaryView: View {
   let workout: TrainingWorkout
   @EnvironmentObject private var runtime: FoundationRuntime
+  @Environment(\.modelContext) private var modelContext
+  /// Rows with at least one earlier eligible session, so the link never opens empty.
+  @State private var comparableRowIDs: Set<UUID> = []
 
   var body: some View {
     List {
@@ -289,6 +292,7 @@ private struct WorkoutSummaryView: View {
     .navigationTitle(workout.name)
     .toolbar(.visible, for: .navigationBar)
     .navigationBarTitleDisplayMode(.inline)
+    .task(id: workout.id) { findComparableRows() }
   }
 
   // Built in its own function: inline, Xcode 16.4 cannot type-check this list and
@@ -300,8 +304,27 @@ private struct WorkoutSummaryView: View {
           "\(set.enteredWeight, format: .number) \(set.enteredWeightUnitRawValue) × \(set.repetitions)"
         )
       }
+      if comparableRowIDs.contains(row.id) {
+        NavigationLink {
+          WorkoutComparisonView(row: row)
+        } label: {
+          Label("Compare with an earlier session", systemImage: "arrow.left.arrow.right")
+        }
+        .accessibilityIdentifier("compareWorkoutExercise")
+      }
     } header: {
       Text(row.exercise?.name ?? "Deleted exercise")
     }
+  }
+
+  /// Read-only. A failed lookup only hides the optional link; the summary is unchanged.
+  private func findComparableRows() {
+    comparableRowIDs = Set(
+      workout.sortedExercises
+        .filter { row in
+          let earlier = try? WorkoutComparison.earlierSessions(for: row, in: modelContext)
+          return !(earlier ?? []).isEmpty
+        }
+        .map(\.id))
   }
 }
