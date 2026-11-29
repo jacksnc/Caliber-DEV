@@ -14,7 +14,9 @@ import SwiftUI
 struct DiaryView: View {
   @Binding private var widgetRequest: CaliberWidgetRequest?
   let canHandleWidgetRequest: Bool
+  private let isPresentedAsSheet: Bool
   @Environment(\.calendar) private var calendar
+  @Environment(\.dismiss) private var dismiss
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.locale) private var locale
   @Environment(\.modelContext) private var modelContext
@@ -25,7 +27,7 @@ struct DiaryView: View {
   @Environment(\.heliosTheme) private var theme
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  @State private var selectedDate: Date = .now
+  @State private var selectedDate: Date
   @State private var referenceDate: Date = .now
   @State private var showsNutritionDetails = false
   @State private var addFoodAfterDetails = false
@@ -40,10 +42,14 @@ struct DiaryView: View {
 
   init(
     widgetRequest: Binding<CaliberWidgetRequest?> = .constant(nil),
-    canHandleWidgetRequest: Bool = true
+    canHandleWidgetRequest: Bool = true,
+    initialDate: Date = .now,
+    isPresentedAsSheet: Bool = false
   ) {
     _widgetRequest = widgetRequest
     self.canHandleWidgetRequest = canHandleWidgetRequest
+    _selectedDate = State(initialValue: initialDate)
+    self.isPresentedAsSheet = isPresentedAsSheet
   }
 
   private var selectedDayEntries: [DiaryEntry] {
@@ -89,6 +95,7 @@ struct DiaryView: View {
           dateControls
           diaryReviewControl
           copyDayButton
+          copyToTodayButton
         } header: {
           CaliberHeader(
             "Fuel", identifier: "Fuel", overline: Text("Diary"), referenceLayout: true,
@@ -112,7 +119,16 @@ struct DiaryView: View {
     .contentMargins(.top, 0, for: .scrollContent)
     .listSectionSpacing(HeliosTokens.space(6))
     .caliberScreen()
-    .compactNavigationTitle("Fuel")
+    .compactNavigationTitle("Fuel", hidesBar: !isPresentedAsSheet)
+    .toolbar {
+      if isPresentedAsSheet {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Done") { dismiss() }
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("closeRecentDiary")
+        }
+      }
+    }
     .profileAvatar()
     .navigationDestination(for: CaliberFuelDestination.self) { destination in
       CaliberFuelDestinationView(destination: destination)
@@ -183,6 +199,24 @@ struct DiaryView: View {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("diaryCopyDay")
+  }
+
+  @ViewBuilder private var copyToTodayButton: some View {
+    if !selectedDayEntries.isEmpty,
+      calendar.startOfDay(for: selectedDate) < calendar.startOfDay(for: referenceDate)
+    {
+      Button {
+        copyRequest = DiaryCopyRequest(date: .now, meal: nil, sourceDate: selectedDate)
+      } label: {
+        Label("Copy to Today", systemImage: "calendar.badge.plus")
+          .heliosFont(.callout)
+          .foregroundStyle(theme.palette.text.primary.color)
+          .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("diaryCopyToToday")
+    }
   }
 
   @ViewBuilder private var diaryReviewControl: some View {

@@ -709,3 +709,6 @@ compatibility change only; it does not alter animation behavior or health data.
   selected workout's start date. Sessions on one date share its diary.
 - Test one UTF-8 Caliber diary CSV format while collecting tester export
   examples. Require stable IDs and a preview before importing valid rows.
+- Make Today's last seven dates open a separate Fuel sheet so an open Fuel
+  navigation path is preserved. Treat seven days as a display window while
+  the owner considers the storage policy.

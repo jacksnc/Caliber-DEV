@@ -1,5 +1,11 @@
 # Caliber AI handoff
 
+## Recent diary dates
+
+Today shows seven tappable dates ending today. A date opens a sheet containing
+its Fuel diary. **Copy to Today** starts a reviewed copy from that date.
+See the [handoff](parallel/diary-date-navigation/SESSION.md).
+
 ## Weekly review beta
 
 Fuel marks diary dates and Progress shows coverage next to its seven-day
@@ -52,7 +58,7 @@ in the beta baseline. This checkpoint only changes planning documents.
 
 ## Today nutrition streaks — 2026-11-19
 
-Today has a seven-date strip using the selected week start. Tap Streaks to turn
+Today has a seven-date strip ending today. Tap Streaks to turn
 on separate food logging and macro goal streaks. The macro count ends yesterday
 and uses ±10% of current protein, carb and fat targets. Today’s status is
 provisional. Number-free mode and the calorie-floor pause protect

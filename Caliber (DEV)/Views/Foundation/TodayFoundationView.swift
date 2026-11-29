@@ -21,8 +21,13 @@ struct TodayFoundationView: View {
     let meal: MealType
     let date: Date
   }
+  private struct DiaryDateRequest: Identifiable {
+    let date: Date
+    var id: Date { date }
+  }
   @State private var mealToLog: MealLogRequest?
   @State private var batchToLog: CookedBatchLogRequest?
+  @State private var diaryDateRequest: DiaryDateRequest?
   /// The day shown. Refreshed at midnight and when the app returns, so an app left open
   /// overnight does not keep showing yesterday.
   @State private var day = Date.now
@@ -39,7 +44,9 @@ struct TodayFoundationView: View {
             "Today", identifier: "Today",
             overline: Text(day, format: .dateTime.weekday(.wide).month(.wide).day()),
             referenceLayout: true)
-          TodayStreakHeader(day: day, entries: diary, profile: profiles.first)
+          TodayStreakHeader(day: day, entries: diary, profile: profiles.first) { date in
+            diaryDateRequest = DiaryDateRequest(date: date)
+          }
           TodayDeck(
             entries: today, profile: profiles.first, workouts: workouts,
             weights: weights, includesStack: stack.isEnabled, selection: $deckPage
@@ -58,6 +65,10 @@ struct TodayFoundationView: View {
       .profileAvatar()
       .sheet(item: $mealToLog) { request in
         NavigationStack { FoodSearchView(mealType: request.meal, date: request.date) }
+          .defersExternalWidgetNavigation()
+      }
+      .sheet(item: $diaryDateRequest) { request in
+        DiaryView(initialDate: request.date, isPresentedAsSheet: true)
           .defersExternalWidgetNavigation()
       }
       .cookedBatchQuickLog($batchToLog)

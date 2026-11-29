@@ -18,11 +18,8 @@ struct NutritionWeekSummary {
     entries: [DiaryEntry], now: Date = .now, calendar: Calendar = .current,
     reviews: [String: String] = [:]
   ) {
-    let today = calendar.startOfDay(for: now)
-    days = (0..<7).reversed().compactMap { offset in
-      guard let date = calendar.date(byAdding: .day, value: -offset, to: today),
-        let end = calendar.date(byAdding: .day, value: 1, to: date)
-      else { return nil }
+    days = DiaryDay.recentDates(ending: now, calendar: calendar).compactMap { date in
+      guard let end = calendar.date(byAdding: .day, value: 1, to: date) else { return nil }
       let logged = entries.filter { $0.date >= date && $0.date < end && $0.date <= now }
       let key = DiaryDayReview.key(for: date, calendar: calendar)
       let hasEntries = !logged.isEmpty

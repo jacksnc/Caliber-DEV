@@ -1,5 +1,10 @@
 # Changelog
 
+## Recent diary dates
+
+- Tap any of the last seven dates on Today to open its food diary.
+- Review and copy selected foods from that date to today.
+
 ## Weekly review beta
 
 - Review the past seven diary dates as finished, partial, unreviewed, or empty.

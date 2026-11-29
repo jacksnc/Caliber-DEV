@@ -3,6 +3,18 @@ import Testing
 
 @testable import Caliber__DEV_
 
+@Test func recentDiaryDatesSpanSevenLocalDaysAcrossDaylightSaving() throws {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+  let date = try #require(
+    calendar.date(from: DateComponents(year: 2026, month: 11, day: 4, hour: 13)))
+  let days = DiaryDay.recentDates(ending: date, calendar: calendar)
+  #expect(days.count == 7)
+  #expect(days.map { calendar.component(.day, from: $0) } == [29, 30, 31, 1, 2, 3, 4])
+  #expect(days.last == calendar.startOfDay(for: date))
+  #expect(days[4].timeIntervalSince(days[3]) == 25 * 3600)
+}
+
 @Test func midnightAdvancesTodayAndPreservesBrowsedDatesAndOpenDrafts() throws {
   var calendar = Calendar(identifier: .gregorian)
   calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))

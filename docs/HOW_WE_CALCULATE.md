@@ -53,8 +53,8 @@ Calories and macros are independently editable. The app preserves the entered or
 
 ## Today nutrition streaks
 
-The seven-day strip follows the selected week start and highlights the current local
-date. When streaks are enabled, a checkmark indicates that the logged grams of
+The strip shows seven local dates ending today and highlights today. When
+streaks are enabled, a checkmark indicates that the logged grams of
 protein, carbs and fat each fall between 90% and 110% of their saved goals,
 including the endpoints. Each portion contributes its saved grams multiplied by
 the logged quantity. A logged day with unusable data cannot qualify for macro

@@ -7,11 +7,13 @@ struct TodayStreakHeader: View {
   let day: Date
   let entries: [DiaryEntry]
   let profile: UserProfile?
+  let onOpenDay: (Date) -> Void
 
   @AppStorage("today.showNutritionStreaks.v1") private var showsStreaks = false
   @Environment(\.calendar) private var calendar
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.heliosTheme) private var theme
+  @ScaledMetric(relativeTo: .caption) private var markerHeight = 16.0
   @Query(sort: \NutritionGoalSetup.updatedAt, order: .reverse) private var setups:
     [NutritionGoalSetup]
   @State private var showsSettings = false
@@ -73,7 +75,7 @@ struct TodayStreakHeader: View {
             Toggle("Show nutrition streaks", isOn: $showsStreaks)
               .accessibilityIdentifier("todayStreaksToggle")
           } footer: {
-            Text("Streaks are optional. The week still shows which days have food logs.")
+            Text("Streaks are optional. The last seven days still show which dates have food logs.")
           }
           Section("Logging streak") {
             Text(
@@ -104,7 +106,7 @@ struct TodayStreakHeader: View {
   }
 
   private var heading: some View {
-    Text("This Week")
+    Text("Last 7 Days")
       .heliosFont(.bodyStrong)
       .fixedSize()
       .accessibilityAddTraits(.isHeader)
@@ -126,21 +128,47 @@ struct TodayStreakHeader: View {
   }
 
   private func week(_ result: NutritionStreaks) -> some View {
-    let start = calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? result.today
-    let columns = typeSize.isAccessibilitySize ? 4 : 7
-    return LazyVGrid(
-      columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: columns), spacing: 8
-    ) {
-      ForEach(0..<7) { offset in
-        if let date = calendar.date(byAdding: .day, value: offset, to: start) {
-          dayCell(
-            date, current: calendar.isDate(date, inSameDayAs: result.today),
-            status: result.status(on: date, includesGoalStatus: showsStreaks))
+    let dates = DiaryDay.recentDates(ending: day, calendar: calendar)
+    return Group {
+      if typeSize.isAccessibilitySize {
+        weekGrid(dates, result: result, columns: 4, spacing: 4)
+      } else {
+        ViewThatFits(in: .horizontal) {
+          weekGrid(dates, result: result, columns: 7, spacing: 1)
+            .frame(minWidth: 7 * 44 + 6)
+          weekGrid(dates, result: result, columns: 4, spacing: 4)
         }
       }
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("todayNutritionWeek")
+  }
+
+  private func weekGrid(
+    _ dates: [Date], result: NutritionStreaks, columns: Int, spacing: CGFloat
+  ) -> some View {
+    LazyVGrid(
+      columns: Array(repeating: GridItem(.flexible(minimum: 44), spacing: spacing), count: columns),
+      spacing: 8
+    ) {
+      ForEach(Array(dates.enumerated()), id: \.element) { index, date in
+        let current = calendar.isDate(date, inSameDayAs: result.today)
+        let status = result.status(on: date, includesGoalStatus: showsStreaks)
+        Button {
+          onOpenDay(date)
+        } label: {
+          dayCell(date, current: current, status: status)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).month().day().year()))
+        .accessibilityValue(statusText(status, current: current))
+        .accessibilityHint("Opens food logged on this date")
+        .accessibilityAddTraits(current ? .isSelected : [])
+        .accessibilityIdentifier(
+          current
+            ? "todayNutritionWeekCurrentDay" : "todayNutritionWeekDay-\(dates.count - 1 - index)")
+      }
+    }
   }
 
   private func dayCell(
@@ -156,12 +184,12 @@ struct TodayStreakHeader: View {
         .heliosFont(.bodyStrong)
         .monospacedDigit()
       Image(systemName: marker(for: status))
-        .font(.system(size: 12, weight: .semibold))
-        .frame(height: 16)
+        .font(.caption.weight(.semibold))
+        .frame(minHeight: markerHeight)
         .foregroundStyle(
           status == .withinGoals ? palette.accent.base.color : palette.text.secondary.color)
     }
-    .frame(maxWidth: .infinity)
+    .frame(maxWidth: .infinity, minHeight: 44)
     .padding(.vertical, 6)
     .background {
       if current {
@@ -169,11 +197,7 @@ struct TodayStreakHeader: View {
         shape.strokeBorder(palette.accent.base.color, lineWidth: 1)
       }
     }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).month().day()))
-    .accessibilityValue(statusText(status, current: current))
-    .accessibilityAddTraits(current ? .isSelected : [])
-    .accessibilityIdentifier(current ? "todayNutritionWeekCurrentDay" : "todayNutritionWeekDay")
+    .contentShape(Rectangle())
   }
 
   private func marker(for status: NutritionStreaks.DayStatus) -> String {
