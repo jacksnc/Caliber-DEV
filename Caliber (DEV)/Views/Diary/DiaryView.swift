@@ -134,9 +134,7 @@ struct DiaryView: View {
         }
       }
     }
-    .sheet(item: $batchToLog, onDismiss: applyWidgetRequest) { request in
-      CookedBatchQuickLogSheet(request: request)
-    }
+    .cookedBatchQuickLog($batchToLog, onDismiss: applyWidgetRequest)
     .sheet(item: $entryBeingEdited, onDismiss: applyWidgetRequest) { entry in
       EditDiaryEntryView(entry: entry)
     }

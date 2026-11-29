@@ -1,5 +1,11 @@
 # Caliber AI handoff
 
+## Apple HIG pass for repeat logging
+
+The scanner's portion controls expose units and support accessible adjustment.
+Repeat batch logging expands the amount field's tap area and confirms a save
+after closing the sheet. See the [compact iPhone HIG check](parallel/roadmap-repeat-logging/HIG_AUDIT.md).
+
 ## Repeat logging roadmap
 
 Today and Fuel open a serving form for the newest available cooked batch. The

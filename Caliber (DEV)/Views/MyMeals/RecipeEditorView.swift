@@ -188,8 +188,12 @@ struct RecipeNumberField: View {
     VStack(alignment: .leading, spacing: 6) {
       Text(title)
       TextField(title, text: $text).keyboardType(.decimalPad)
-        .multilineTextAlignment(.trailing).frame(minHeight: 48)
-        .focused($focused).accessibilityIdentifier(identifier)
+        .multilineTextAlignment(.trailing)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
+        .simultaneousGesture(TapGesture().onEnded { focused = true })
+        .focused($focused)
+        .accessibilityIdentifier(identifier)
     }
     .onChange(of: focused) { _, focused in
       guard focused else { return }

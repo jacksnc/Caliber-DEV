@@ -187,6 +187,8 @@ struct ScannedProductPanel: View {
       } label: {
         HeliosChip("Other")
           .fixedSize(horizontal: false, vertical: true)
+          .frame(minWidth: 48, minHeight: 48)
+          .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityHint("Opens the review so you can enter another amount")
@@ -200,8 +202,11 @@ struct ScannedProductPanel: View {
     Button(action: action) {
       HeliosChip(LocalizedStringKey(title), isSelected: isSelected)
         .fixedSize(horizontal: false, vertical: true)
+        .frame(minWidth: 48, minHeight: 48)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
     .accessibilityIdentifier(identifier)
   }
 
@@ -324,21 +329,33 @@ struct ScannedProductPanel: View {
   private var stepper: some View {
     HStack(spacing: HeliosTokens.space(3)) {
       stepButton(
-        "minus", label: "Fewer", identifier: "\(idPrefix)Fewer",
+        "minus", label: "Decrease quantity", identifier: "\(idPrefix)Fewer",
         isEnabled: plan.quantity > ScanPortionPlan.quantities.lowerBound
-      ) { plan.quantity -= 1 }
+      ) { adjustQuantity(by: -1) }
       Text("\(plan.quantity)")
         .heliosFont(.section)
         .monospacedDigit()
         .frame(minWidth: 28)
         .accessibilityLabel("Quantity")
-        .accessibilityValue("\(plan.quantity)")
+        .accessibilityValue(Text(plan.caption(locale: locale)))
+        .accessibilityAdjustableAction { direction in
+          switch direction {
+          case .increment: adjustQuantity(by: 1)
+          case .decrement: adjustQuantity(by: -1)
+          @unknown default: break
+          }
+        }
         .accessibilityIdentifier("\(idPrefix)Quantity")
       stepButton(
-        "plus", label: "More", identifier: "\(idPrefix)More",
+        "plus", label: "Increase quantity", identifier: "\(idPrefix)More",
         isEnabled: plan.quantity < ScanPortionPlan.quantities.upperBound
-      ) { plan.quantity += 1 }
+      ) { adjustQuantity(by: 1) }
     }
+  }
+
+  private func adjustQuantity(by delta: Int) {
+    let next = plan.quantity + delta
+    if ScanPortionPlan.quantities.contains(next) { plan.quantity = next }
   }
 
   private func stepButton(
@@ -411,6 +428,7 @@ struct ScannedProductPanel: View {
 
 /// Look book: the product sheet that rises over the camera after a barcode is read.
 struct ScannedProductSheet: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let product: BarcodeNutritionProduct
   let mealType: MealType
   let onReview: (ScannedPortion?) -> Void
@@ -427,7 +445,7 @@ struct ScannedProductSheet: View {
       .padding(.top, HeliosTokens.space(6))
       .padding(.bottom, HeliosTokens.space(4))
     }
-    .presentationDetents([.fraction(0.62), .large])
+    .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.fraction(0.62), .large])
     .presentationDragIndicator(.visible)
     .presentationBackground { ScanSheetGlass() }
     // A container identifier would replace the identifiers of the controls inside it.

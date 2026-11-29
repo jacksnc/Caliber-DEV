@@ -60,9 +60,7 @@ struct TodayFoundationView: View {
         NavigationStack { FoodSearchView(mealType: request.meal, date: request.date) }
           .defersExternalWidgetNavigation()
       }
-      .sheet(item: $batchToLog) { request in
-        CookedBatchQuickLogSheet(request: request)
-      }
+      .cookedBatchQuickLog($batchToLog)
     }
     .onChange(of: stack.isEnabled) { _, enabled in
       if !enabled && deckPage == .stack { deckPage = .fuel }

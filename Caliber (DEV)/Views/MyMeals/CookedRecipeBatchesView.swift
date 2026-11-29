@@ -76,14 +76,49 @@ struct CookedBatchQuickLogButton: View {
   }
 }
 
-struct CookedBatchQuickLogSheet: View {
+extension View {
+  func cookedBatchQuickLog(
+    _ request: Binding<CookedBatchLogRequest?>, onDismiss: @escaping () -> Void = {}
+  ) -> some View {
+    modifier(CookedBatchQuickLogPresenter(request: request, onDismiss: onDismiss))
+  }
+}
+
+/// Confirm a successful write after the sheet has returned focus to Today or Fuel.
+private struct CookedBatchQuickLogPresenter: ViewModifier {
+  @Binding var request: CookedBatchLogRequest?
+  let onDismiss: () -> Void
+  @State private var savedMeal: MealType?
+  @State private var toast: HeliosToast?
+
+  func body(content: Content) -> some View {
+    content
+      .heliosToast($toast)
+      .sheet(item: $request, onDismiss: complete) { request in
+        CookedBatchQuickLogSheet(request: request) { savedMeal = $0 }
+      }
+  }
+
+  private func complete() {
+    if let meal = savedMeal {
+      savedMeal = nil
+      toast = HeliosToast(
+        message: String(localized: "Added to \(meal.displayName)"), haptic: .mealLogged)
+    }
+    onDismiss()
+  }
+}
+
+private struct CookedBatchQuickLogSheet: View {
   @Environment(\.dismiss) private var dismiss
   let request: CookedBatchLogRequest
+  let onSaved: (MealType) -> Void
 
   var body: some View {
     NavigationStack {
       CookedBatchDetailView(
-        batch: request.batch, mealType: request.mealType, date: request.date, quickLog: true
+        batch: request.batch, mealType: request.mealType, date: request.date,
+        onQuickLogSaved: onSaved
       )
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -153,7 +188,8 @@ struct CookedBatchDetailView: View {
   @Environment(\.modelContext) private var context
   @Environment(\.dismiss) private var dismiss
   let batch: CookedRecipeBatch
-  let quickLog: Bool
+  private let onQuickLogSaved: ((MealType) -> Void)?
+  private var quickLog: Bool { onQuickLogSaved != nil }
   @Query private var entries: [DiaryEntry]
   @State private var mealType: MealType
   @State private var date: Date
@@ -163,9 +199,12 @@ struct CookedBatchDetailView: View {
   @State private var status: String?
   @State private var error: String?
 
-  init(batch: CookedRecipeBatch, mealType: MealType, date: Date, quickLog: Bool = false) {
+  init(
+    batch: CookedRecipeBatch, mealType: MealType, date: Date,
+    onQuickLogSaved: ((MealType) -> Void)? = nil
+  ) {
     self.batch = batch
-    self.quickLog = quickLog
+    self.onQuickLogSaved = onQuickLogSaved
     let batchID: UUID? = batch.id
     _entries = Query(
       filter: #Predicate<DiaryEntry> { $0.cookedBatchID == batchID },
@@ -311,7 +350,10 @@ struct CookedBatchDetailView: View {
           try CookedRecipeBatchEditor.log(
             amount: amountValue, from: batch, date: date, mealType: mealType, in: context)
           amount = ""
-          if quickLog { dismiss() }
+          if let onQuickLogSaved {
+            onQuickLogSaved(mealType)
+            dismiss()
+          }
           return "Added to \(mealType.displayName)"
         }
       }

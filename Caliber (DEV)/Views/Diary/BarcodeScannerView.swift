@@ -124,7 +124,7 @@ struct BarcodeScannerView: View {
             .frame(minWidth: 48, minHeight: 48)
         }
       }
-      .sheet(item: $scanned, onDismiss: resumeScanning) { item in
+      .sheet(item: $scanned, onDismiss: productSheetDidDismiss) { item in
         ScannedProductSheet(
           product: item.product, mealType: mealType,
           onReview: { portion in openReview(portion) },
@@ -370,12 +370,12 @@ struct BarcodeScannerView: View {
 
   /// Keep the lookup and code together when the caller opens the editable review.
   private func openReview(_ portion: ScannedPortion?) {
+    guard !didFinish else { return }
     didFinish = true
     if let code = scanned?.completedCode { onScanned(code) }
     onReview?(portion)
-    scanned = nil
     capture.stop()
-    dismiss()
+    scanned = nil
   }
 
   /// The sheet's correction, only when the caller takes it and the lookup finished on a code.
@@ -389,16 +389,21 @@ struct BarcodeScannerView: View {
   /// Wrong product or serving: close the sheet and this camera together, keeping the finished
   /// lookup, and let the caller open its saved-label form for `code` once the camera is gone.
   private func openCorrection(_ code: String) {
+    guard !didFinish else { return }
     didFinish = true
     onCorrect?(code)
-    scanned = nil
     capture.stop()
-    dismiss()
+    scanned = nil
   }
 
-  /// The sheet was swiped away: forget its product and read the next barcode.
-  private func resumeScanning() {
-    guard !didFinish else { return }
+  private func productSheetDidDismiss() {
+    if didFinish {
+      // Wait for the product sheet to finish before closing the camera.
+      // The lookup screen opens the requested review when the camera closes.
+      dismiss()
+      return
+    }
+    // A swipe to dismiss the product allows the camera to read another code.
     if usedLookup { coordinator?.cancel() }
     usedLookup = false
     capture.retry()

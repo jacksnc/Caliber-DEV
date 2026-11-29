@@ -95,10 +95,20 @@ final class NextWaveUITests: XCTestCase {
   }
 
   @MainActor func testQuickLogOpensFromTodayAndFuelAndKeepsTheBatchBalance() {
+    inspectQuickLog(largeText: false)
+  }
+
+  @MainActor func testQuickLogWithLargestText() {
+    inspectQuickLog(largeText: true)
+  }
+
+  @MainActor private func inspectQuickLog(largeText: Bool) {
     let app = XCUIApplication()
-    app.launchArguments = [
-      "--progress-ui-testing", "--next-wave-fixture", "--batch-quick-log-fixture", "--theme-frost",
-    ]
+    app.launchArguments =
+      [
+        "--progress-ui-testing", "--next-wave-fixture", "--batch-quick-log-fixture",
+        "--theme-frost",
+      ] + textSizeArguments(largeText)
     app.launch()
 
     let today = app.tab("Today")
@@ -107,20 +117,29 @@ final class NextWaveUITests: XCTestCase {
     let shortcut = app.buttons["cookedBatchQuickLog"]
     reveal(shortcut, in: app)
     XCTAssertTrue(shortcut.label.contains("560 g left"), shortcut.label)
+    verifyTouchTarget(shortcut)
     shortcut.tap()
     XCTAssertEqual(app.staticTexts["cookedBatchRemaining"].label, "560 g left")
-    XCTAssertTrue(app.buttons["cookedBatchMeal"].label.contains("Dinner"))
+    if !largeText { XCTAssertTrue(app.buttons["cookedBatchMeal"].label.contains("Dinner")) }
     XCTAssertFalse(app.buttons["cookedBatchFinish"].exists)
 
     let amount = app.textFields["cookedBatchAmount"]
     reveal(amount, in: app)
-    amount.tap()
+    // The numeric field's native bounds can be narrower than its tappable row.
+    amount.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      .withOffset(CGVector(dx: 0, dy: 22)).tap()
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
     amount.typeText("200")
     app.buttons["cookedBatchKeyboardDone"].tap()
     let log = app.buttons["cookedBatchLog"]
     reveal(log, in: app)
+    verifyTouchTarget(log)
     log.tap()
     XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
+    let confirmation = app.buttons["heliosToast"]
+    XCTAssertTrue(confirmation.waitForExistence(timeout: 3))
+    XCTAssertTrue(confirmation.label.contains("Added to Dinner"))
+    confirmation.tap()
     reveal(shortcut, in: app)
     XCTAssertTrue(shortcut.label.contains("360 g left"), shortcut.label)
 
@@ -129,16 +148,26 @@ final class NextWaveUITests: XCTestCase {
     XCTAssertTrue(shortcut.label.contains("360 g left"), shortcut.label)
     shortcut.tap()
     XCTAssertEqual(app.staticTexts["cookedBatchRemaining"].label, "360 g left")
-    app.navigationBars["Fictional chicken and rice"].buttons["Cancel"].tap()
+    app.buttons["Cancel"].tap()
     XCTAssertTrue(amount.waitForNonExistence(timeout: 5))
     XCTAssertTrue(shortcut.label.contains("360 g left"), shortcut.label)
   }
 
   @MainActor func testCameraResultCorrectionCarriesTheScannedCodeAndCanBeCanceled() {
+    inspectCameraCorrection(largeText: false)
+  }
+
+  @MainActor func testCameraResultCorrectionWithLargestText() {
+    inspectCameraCorrection(largeText: true)
+  }
+
+  @MainActor private func inspectCameraCorrection(largeText: Bool) {
     let app = XCUIApplication()
-    app.launchArguments = [
-      "--progress-ui-testing", "--barcode-fixture", "--scanner-result-fixture",
-    ]
+    app.launchArguments =
+      [
+        "--progress-ui-testing", "--barcode-fixture", "--scanner-result-fixture",
+        "--theme-graphite",
+      ] + textSizeArguments(largeText)
     app.launch()
     app.openFoodLibrary()
     app.buttons["openBarcode"].tap()
@@ -148,20 +177,31 @@ final class NextWaveUITests: XCTestCase {
 
     app.buttons["barcodeOpenCamera"].tap()
     XCTAssertTrue(app.staticTexts["scanName"].waitForExistence(timeout: 10))
+    let serving = app.buttons["scanChipServing"]
+    verifyTouchTarget(serving)
+    XCTAssertTrue(serving.isSelected, "VoiceOver needs the selected serving basis")
+    let more = app.buttons["scanMore"]
+    reveal(more, in: app)
+    verifyTouchTarget(more)
+    XCTAssertEqual(more.label, "Increase quantity")
     let correction = app.buttons["scanResultCorrect"]
     reveal(correction, in: app)
+    verifyTouchTarget(correction)
     correction.tap()
 
-    XCTAssertTrue(app.textFields["personalBarcodeName"].waitForExistence(timeout: 10))
+    let cancel = app.buttons["personalBarcodeCancel"]
+    XCTAssertTrue(cancel.waitForExistence(timeout: 10))
     let code = app.descendants(matching: .any)["personalBarcodeCode"].firstMatch
     XCTAssertTrue(code.exists)
     let displayed = "\(code.label) \(code.value as? String ?? "")"
     XCTAssertTrue(displayed.contains("012345678905"), displayed)
-    app.buttons["personalBarcodeCancel"].tap()
-    let found = app.staticTexts["foundName"]
-    XCTAssertTrue(found.waitForExistence(timeout: 5))
-    XCTAssertEqual(found.label, "Fictional QA food")
+    reveal(app.textFields["personalBarcodeName"], in: app)
+    cancel.tap()
+    XCTAssertTrue(input.waitForExistence(timeout: 5))
     XCTAssertEqual(input.value as? String, "012345678905")
+    let found = app.staticTexts["foundName"]
+    reveal(found, in: app)
+    XCTAssertEqual(found.label, "Fictional QA food")
   }
 
   @MainActor func testRememberBarcodeFromLabelThenRescanAndUseTheSavedPortion() {
@@ -209,6 +249,25 @@ final class NextWaveUITests: XCTestCase {
     reveal(review, in: app)
     review.tap()
     XCTAssertTrue(app.staticTexts["referenceFoodName"].label.contains("My confirmed label"))
+  }
+
+  private func textSizeArguments(_ largeText: Bool) -> [String] {
+    guard largeText else { return [] }
+    return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+  }
+
+  @MainActor private func verifyTouchTarget(
+    _ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line
+  ) {
+    XCTAssertTrue(element.exists, file: file, line: line)
+    let size = element.frame.size
+    let measurement = XCTAttachment(
+      string: "\(element.identifier)\t\(size.width)\t\(size.height)")
+    measurement.name = "HIG-target-\(element.identifier)"
+    measurement.lifetime = .keepAlways
+    add(measurement)
+    XCTAssertGreaterThanOrEqual(size.width, 44, element.identifier, file: file, line: line)
+    XCTAssertGreaterThanOrEqual(size.height, 44, element.identifier, file: file, line: line)
   }
 
   @MainActor private func reveal(_ element: XCUIElement, in app: XCUIApplication) {

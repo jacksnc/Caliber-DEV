@@ -428,7 +428,8 @@ final class ThemeIntegrationUITests: XCTestCase {
     let more = app.buttons["scanMore"]
     reveal(more, app: app)
     more.tap()
-    XCTAssertEqual(app.staticTexts["scanQuantity"].value as? String, "2")
+    let quantity = app.descendants(matching: .any)["scanQuantity"].firstMatch
+    XCTAssertEqual(quantity.value as? String, "200 g")
     let review = app.buttons["scanResultReview"]
     reveal(review, app: app)
     review.tap()
