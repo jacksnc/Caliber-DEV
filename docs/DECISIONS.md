@@ -700,3 +700,12 @@ Render each celebration spark through a private SwiftUI subview so Xcode 26.6
 can type-check the keyframe animator. Preserve the existing radius, color,
 rotation, scale, offset and opacity calculations exactly. This is a compile
 compatibility change only; it does not alter animation behavior or health data.
+
+## Weekly review beta
+
+- Store day review marks on this device by local civil date. A diary with no
+  entries displays as empty. A logged date without a mark is unreviewed.
+- Review the same lift and gym over 28 or 56 local dates ending on the
+  selected workout's start date. Sessions on one date share its diary.
+- Test one UTF-8 Caliber diary CSV format while collecting tester export
+  examples. Require stable IDs and a preview before importing valid rows.

@@ -42,6 +42,14 @@ struct FoodLibraryView: View {
                 + " Restaurant menus currently contain sample values and your custom items."
             )
           }
+          Section("Move Your Logs") {
+            NavigationLink {
+              DiaryCSVImportView()
+            } label: {
+              Label("Import Diary CSV", systemImage: "tray.and.arrow.down").frame(minHeight: 48)
+            }
+            .accessibilityIdentifier("openDiaryCSVImport")
+          }
         }
         .listRowBackground(CaliberRowBackground())
       }

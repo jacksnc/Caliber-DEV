@@ -4,30 +4,7 @@ import Testing
 
 @testable import Caliber__DEV_
 
-/// Exact diary shape before the optional cooked-batch link.
-private enum PreviousDiaryStore: VersionedSchema {
-  static let versionIdentifier = Schema.Version(1, 0, 0)
-  static var models: [any PersistentModel.Type] { [DiaryEntry.self, FoodItem.self] }
-
-  @Model
-  final class DiaryEntry {
-    var id: UUID
-    var date: Date
-    var mealType: MealType = MealType.snack
-    var foodItem: FoodItem?
-    var quantity: Double
-    var note: String?
-
-    init(food: FoodItem, date: Date) {
-      id = UUID()
-      self.date = date
-      mealType = .dinner
-      foodItem = food
-      quantity = 1.25
-      note = "Original diary note"
-    }
-  }
-}
+private final class NextWaveMigrationFixture {}
 
 @MainActor @Test
 func nextWaveMigratesExistingDiaryWithoutChangingNutrition() throws {
@@ -36,22 +13,15 @@ func nextWaveMigratesExistingDiaryWithoutChangingNutrition() throws {
   defer { try? FileManager.default.removeItem(at: directory) }
   let url = directory.appendingPathComponent("Diary.store")
   let date = Date(timeIntervalSince1970: 1_795_900_000)
-
-  let originalID = try autoreleasepool {
-    let schema = Schema(versionedSchema: PreviousDiaryStore.self)
-    let store = try ModelContainer(
-      for: schema,
-      configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
-    let context = ModelContext(store)
-    let food = FoodItem(
-      name: "Earlier meal", calories: 200, proteinGrams: 10,
-      carbGrams: 25, fatGrams: 3, servingDescription: "1 plate")
-    let entry = PreviousDiaryStore.DiaryEntry(food: food, date: date)
-    context.insert(food)
-    context.insert(entry)
-    try context.save()
-    return entry.id
-  }
+  let originalID = UUID(uuidString: "141150BA-A8CE-4A5F-936B-EE941A9D1E70")
+  // The prior schema was written in a separate run. iOS 27.0 can resolve the
+  // wrong model type if both versions of DiaryEntry are instantiated in this process.
+  let bundle = Bundle(for: NextWaveMigrationFixture.self)
+  let fixture = try #require(
+    bundle.url(forResource: "DiaryBeforeCookedBatch", withExtension: "sqlite")
+      ?? bundle.url(
+        forResource: "DiaryBeforeCookedBatch", withExtension: "sqlite", subdirectory: "Fixtures"))
+  try FileManager.default.copyItem(at: fixture, to: url)
   let schema = Schema([
     DiaryEntry.self, FoodItem.self, CookedRecipeBatch.self, PersonalBarcodeFood.self,
     DinnerSwapPlan.self,
@@ -65,6 +35,7 @@ func nextWaveMigratesExistingDiaryWithoutChangingNutrition() throws {
   #expect(entry.cookedBatchID == nil)
   #expect(entry.mealType == .dinner && entry.note == "Original diary note")
   #expect(entry.calories == 250 && entry.protein == 12.5)
+  #expect(entry.carbs == 31.25 && entry.fat == 3.75)
   #expect(try context.fetchCount(FetchDescriptor<CookedRecipeBatch>()) == 0)
   #expect(try context.fetchCount(FetchDescriptor<PersonalBarcodeFood>()) == 0)
   #expect(try context.fetchCount(FetchDescriptor<DinnerSwapPlan>()) == 0)

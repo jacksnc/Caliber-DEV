@@ -87,6 +87,7 @@ struct DiaryView: View {
       Group {
         Section {
           dateControls
+          diaryReviewControl
           copyDayButton
         } header: {
           CaliberHeader(
@@ -182,6 +183,49 @@ struct DiaryView: View {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("diaryCopyDay")
+  }
+
+  @ViewBuilder private var diaryReviewControl: some View {
+    if !selectedDayEntries.isEmpty,
+      calendar.startOfDay(for: selectedDate) <= calendar.startOfDay(for: referenceDate)
+    {
+      Menu {
+        Button("Finished logging", systemImage: "checkmark.circle") { markDiaryDay(.finished) }
+          .accessibilityIdentifier("diaryReviewFinished")
+        Button("Partial", systemImage: "circle.lefthalf.filled") { markDiaryDay(.partial) }
+          .accessibilityIdentifier("diaryReviewPartial")
+        Button("Clear mark", systemImage: "arrow.uturn.backward") { markDiaryDay(nil) }
+          .disabled(runtime.diaryReview(on: selectedDate, calendar: calendar) == nil)
+          .accessibilityIdentifier("diaryReviewClear")
+      } label: {
+        Label {
+          VStack(alignment: .leading, spacing: 3) {
+            Text("Day review").heliosFont(.callout)
+            Text(diaryReviewStatus).heliosFont(.caption)
+              .foregroundStyle(theme.palette.text.secondary.color)
+          }
+          .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+          Image(systemName: "checklist")
+        }
+        .foregroundStyle(theme.palette.text.primary.color)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .contentShape(Rectangle())
+      }
+      .accessibilityIdentifier("diaryDayReview")
+    }
+  }
+
+  private var diaryReviewStatus: LocalizedStringKey {
+    switch runtime.diaryReview(on: selectedDate, calendar: calendar) {
+    case .finished: "Finished logging"
+    case .partial: "Partial"
+    case nil: "Unreviewed"
+    }
+  }
+
+  private func markDiaryDay(_ review: DiaryDayReview?) {
+    runtime.setDiaryReview(review, on: selectedDate, calendar: calendar)
   }
 
   private var dateControls: some View {

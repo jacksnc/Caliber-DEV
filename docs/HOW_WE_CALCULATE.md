@@ -428,3 +428,20 @@ food. A held request uses the current local day when it can safely be applied.
 No calorie conversion or estimate is introduced by URL handling. The fictional
 stale preview uses the same existing two-hour/local-midnight expiry rule as real
 snapshots; it does not extend freshness or change sharing consent.
+
+## Weekly review beta
+
+Progress covers seven local calendar dates ending today. Its average includes
+each date with saved entries once, including partial, unreviewed, and explicitly
+logged zero values. Dates with no entries are excluded. Finished and partial
+marks are self-reported and persist until changed or cleared. The coverage strip
+shows an empty date whenever it has no entries.
+
+Training Block Review shows finished matching sessions at the same gym across
+28 or 56 local dates. The final date is the date the selected workout started.
+Working sets use stored kilograms displayed in the selected unit. Food comes
+from saved diary entries on each workout's start date.
+
+The diary CSV pilot treats calories and macro grams as supplied per serving.
+Each imported row multiplies those values by the supplied quantity in the same
+way as a manually logged serving. Missing values require correction.

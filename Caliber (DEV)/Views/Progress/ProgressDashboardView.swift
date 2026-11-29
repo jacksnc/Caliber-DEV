@@ -72,6 +72,8 @@ struct ProgressDashboardView: View {
 
           // Food cards are always the last seven days, whatever weight range is selected.
           Section {
+            NutritionWeekCoverageCard(entries: diary)
+              .progressCardRow()
             CaloriesWeekCard(entries: diary, goal: profiles.first?.dailyCalorieGoal)
               .progressCardRow()
           } header: {

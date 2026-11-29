@@ -111,6 +111,11 @@ No clinical reference records, exercise dataset, user account or sample dose reg
 
 ## Rollback and portability
 
+The Weekly review beta stores its day marks as local preferences. Its CSV
+pilot inserts records using the existing food and diary models. The optional
+cooked-batch link migration test copies a fictional pre-link SQLite fixture into
+a fresh temporary directory before opening it with the current schema.
+
 The down scripts refuse a populated store and are exclusively for disposable schema tests. Production rollback restores a verified snapshot/replays acknowledged operations; it is not DROP TABLE. Account erasure is a separate authenticated workflow that purges both local stores, keys, files, server records and retention-controlled backups; append-only audit is not an exception to an approved erasure request. No account is erased by Phase0.
 
 Full JSON/CSV export retains schema/source/method versions and original units; attachments are a referenced protected bundle. Stack needs separate unlock and explicit inclusion. Import validates in a scratch store and shows a dry-run before a transaction touches real records.

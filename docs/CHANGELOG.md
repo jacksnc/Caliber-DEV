@@ -1,5 +1,11 @@
 # Changelog
 
+## Weekly review beta
+
+- Review the past seven diary dates as finished, partial, unreviewed, or empty.
+- Open a four- or eight-week Training Block Review from a finished lift.
+- Preview a local diary CSV, diagnose rows, and import the reviewed entries.
+
 ## Repeat logging
 
 - Log a serving from the active cooked batch on Today or Fuel.

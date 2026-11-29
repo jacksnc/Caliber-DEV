@@ -220,12 +220,13 @@ struct WeightTrendChart: View {
 
   private var chart: some View {
     let color = theme.palette.data.weight.color
+    let weightLabel = "Weight (\(unit.symbol))"
     return Chart {
       // Each dot is one real weigh-in; days without one stay empty, never zero.
       ForEach(summary.readings) { reading in
         PointMark(
           x: .value("Date", reading.date),
-          y: .value("Weight (\(unit.symbol))", unit.fromPounds(reading.weightInPounds))
+          y: .value(weightLabel, unit.fromPounds(reading.weightInPounds))
         )
         .symbolSize(22)
         .foregroundStyle(color.opacity(0.5))
@@ -234,7 +235,7 @@ struct WeightTrendChart: View {
       ForEach(summary.trend) { point in
         LineMark(
           x: .value("Date", point.date),
-          y: .value("Trend (\(unit.symbol))", unit.fromPounds(point.pounds)),
+          y: .value(weightLabel, unit.fromPounds(point.pounds)),
           series: .value("Series", "Trend")
         )
         .interpolationMethod(.monotone)
@@ -244,7 +245,7 @@ struct WeightTrendChart: View {
       if let last = summary.trend.last {
         PointMark(
           x: .value("Date", last.date),
-          y: .value("Trend (\(unit.symbol))", unit.fromPounds(last.pounds))
+          y: .value(weightLabel, unit.fromPounds(last.pounds))
         )
         .symbolSize(90)
         .foregroundStyle(color)

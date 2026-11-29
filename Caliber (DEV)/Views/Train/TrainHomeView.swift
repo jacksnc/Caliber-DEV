@@ -312,6 +312,15 @@ private struct WorkoutSummaryView: View {
         }
         .accessibilityIdentifier("compareWorkoutExercise")
       }
+      if WorkoutComparison.isEligible(row) {
+        NavigationLink {
+          TrainingBlockReviewView(row: row)
+        } label: {
+          Label("Review Training Block", systemImage: "calendar")
+            .frame(minHeight: 48)
+        }
+        .accessibilityIdentifier("reviewTrainingBlock")
+      }
     } header: {
       Text(row.exercise?.name ?? "Deleted exercise")
     }

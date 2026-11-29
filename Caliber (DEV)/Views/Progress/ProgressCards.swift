@@ -76,17 +76,110 @@ struct ProgressRangePicker: View {
   }
 }
 
+/// Show self-reported diary coverage alongside the observed nutrition averages.
+struct NutritionWeekCoverageCard: View {
+  let entries: [DiaryEntry]
+  @EnvironmentObject private var runtime: FoundationRuntime
+  @Environment(\.calendar) private var calendar
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.heliosTheme) private var theme
+
+  var body: some View {
+    TimelineView(.periodic(from: .now, by: 60)) { clock in
+      let summary = NutritionWeekSummary(
+        entries: entries, now: clock.date, calendar: calendar, reviews: runtime.diaryDayReviews)
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Diary coverage").heliosFont(.section).accessibilityAddTraits(.isHeader)
+        Text(
+          "\(summary.loggedDayCount) of \(summary.days.count) days logged · \(summary.finishedDayCount) marked finished"
+        )
+        .heliosFont(.footnote)
+        .foregroundStyle(theme.palette.text.secondary.color)
+        .accessibilityIdentifier("progressCoverageSummary")
+        if typeSize.isAccessibilitySize {
+          VStack(alignment: .leading, spacing: 10) {
+            ForEach(summary.days) { day in
+              VStack(alignment: .leading, spacing: 4) {
+                Text(day.date, format: .dateTime.weekday(.wide).month().day())
+                  .heliosFont(.bodyStrong)
+                Label(title(day.coverage), systemImage: symbol(day.coverage))
+                  .heliosFont(.callout)
+              }
+              .accessibilityElement(children: .combine)
+            }
+          }
+        } else {
+          HStack(spacing: 2) {
+            ForEach(summary.days) { day in
+              VStack(spacing: 6) {
+                Text(day.date, format: .dateTime.weekday(.narrow))
+                Image(systemName: symbol(day.coverage))
+                  .foregroundStyle(iconColor(day.coverage))
+              }
+              .heliosFont(.callout)
+              .frame(maxWidth: .infinity)
+              .accessibilityElement(children: .ignore)
+              .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide).month().day()))
+              .accessibilityValue(Text(title(day.coverage)))
+            }
+          }
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) { legend }
+            VStack(alignment: .leading, spacing: 6) { legend }
+          }
+        }
+        Text("Averages below include every logged day, even partial or unreviewed days.")
+          .heliosFont(.caption)
+          .foregroundStyle(theme.palette.text.secondary.color)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+
+  private var legend: some View {
+    ForEach([DiaryDayCoverage.finished, .partial, .unreviewed, .noEntries], id: \.self) { state in
+      Label(title(state), systemImage: symbol(state))
+        .heliosFont(.caption)
+        .foregroundStyle(theme.palette.text.secondary.color)
+    }
+  }
+
+  private func title(_ state: DiaryDayCoverage) -> LocalizedStringKey {
+    switch state {
+    case .finished: "Finished"
+    case .partial: "Partial"
+    case .unreviewed: "Unreviewed"
+    case .noEntries: "No entries"
+    }
+  }
+
+  private func symbol(_ state: DiaryDayCoverage) -> String {
+    switch state {
+    case .finished: "checkmark.circle.fill"
+    case .partial: "circle.lefthalf.filled"
+    case .unreviewed: "circle.dotted"
+    case .noEntries: "minus.circle"
+    }
+  }
+
+  private func iconColor(_ state: DiaryDayCoverage) -> Color {
+    state == .finished ? theme.palette.accent.base.color : theme.palette.text.secondary.color
+  }
+}
+
 /// Overview charts use saved diary totals, with a visible gap for an unlogged day.
 struct CaloriesWeekCard: View {
   let entries: [DiaryEntry]
   let goal: Double?
   @EnvironmentObject private var runtime: FoundationRuntime
+  @Environment(\.calendar) private var calendar
   @Environment(\.heliosTheme) private var theme
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 60)) { clock in
       NutritionWeekChart(
-        title: "Calories", summary: NutritionWeekSummary(entries: entries, now: clock.date),
+        title: "Calories",
+        summary: NutritionWeekSummary(entries: entries, now: clock.date, calendar: calendar),
         metric: \.calories,
         unit: runtime.settings.energyUnit.rawValue, color: theme.palette.data.energy.color,
         multiplier: runtime.settings.energyUnit == .kilojoules ? 4.184 : 1,
@@ -99,11 +192,12 @@ struct CaloriesWeekCard: View {
 
 struct MacroWeekCard: View {
   let entries: [DiaryEntry]
+  @Environment(\.calendar) private var calendar
   @Environment(\.heliosTheme) private var theme
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 60)) { clock in
-      let summary = NutritionWeekSummary(entries: entries, now: clock.date)
+      let summary = NutritionWeekSummary(entries: entries, now: clock.date, calendar: calendar)
       VStack(spacing: 24) {
         NutritionWeekChart(
           title: "Protein", summary: summary, metric: \.protein, unit: "g",

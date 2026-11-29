@@ -44,6 +44,32 @@ struct NutritionWeekSummaryTests {
     #expect(summary.average(\.calories) == nil)
   }
 
+  @Test func coverageKeepsEmptyPartialAndReviewedDaysDistinct() {
+    let reviews = [
+      DiaryDayReview.key(for: date(15), calendar: calendar): DiaryDayReview.finished.rawValue,
+      DiaryDayReview.key(for: date(16), calendar: calendar): DiaryDayReview.finished.rawValue,
+      DiaryDayReview.key(for: date(17), calendar: calendar): DiaryDayReview.partial.rawValue,
+    ]
+    let summary = NutritionWeekSummary(
+      entries: [entry(16, calories: 300), entry(17, calories: 0), entry(18, calories: 150)],
+      now: date(18), calendar: calendar, reviews: reviews)
+    #expect(summary.days.suffix(4).map(\.coverage) == [.noEntries, .finished, .partial, .unreviewed])
+    #expect(summary.loggedDayCount == 3)
+    #expect(summary.finishedDayCount == 1)
+    #expect(summary.average(\.calories) == 150)
+  }
+
+  @Test func reviewPersistsByCivilDateAndCanBeCleared() {
+    let runtime = FoundationRuntime(previewing: true)
+    runtime.setDiaryReview(.finished, on: date(17), calendar: calendar)
+    #expect(runtime.diaryReview(on: date(17, hour: 3), calendar: calendar) == .finished)
+    #expect(runtime.diaryReview(on: date(18), calendar: calendar) == nil)
+    #expect(runtime.preferenceStore.dictionary(forKey: "diary.day-reviews.v1")?.count == 1)
+    runtime.setDiaryReview(nil, on: date(17, hour: 18), calendar: calendar)
+    #expect(runtime.diaryReview(on: date(17), calendar: calendar) == nil)
+    #expect(runtime.preferenceStore.dictionary(forKey: "diary.day-reviews.v1")?.isEmpty == true)
+  }
+
   @Test func usesCalendarDaysAcrossDaylightSavingAndMidnight() {
     let now = date(4)
     let summary = NutritionWeekSummary(entries: [], now: now, calendar: calendar)

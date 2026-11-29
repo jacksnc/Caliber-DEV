@@ -1,5 +1,11 @@
 # Caliber AI handoff
 
+## Weekly review beta
+
+Fuel marks diary dates and Progress shows coverage next to its seven-day
+averages. Train links finished lifts to a dated block review. Food Library can
+preview and import the pilot diary CSV. See the [beta handoff](parallel/weekly-review-beta/SESSION.md).
+
 ## Apple HIG pass for repeat logging
 
 The scanner's portion controls expose units and support accessible adjustment.

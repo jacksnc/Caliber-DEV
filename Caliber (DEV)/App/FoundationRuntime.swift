@@ -8,7 +8,9 @@ import SwiftUI
 
 @MainActor
 final class FoundationRuntime: ObservableObject {
+  private static let diaryReviewsKey = "diary.day-reviews.v1"
   @Published var settings: FoundationSettings { didSet { persist() } }
+  @Published private(set) var diaryDayReviews: [String: String]
   @Published private(set) var demo: DemoDataset?
   @Published private(set) var isLoadingDemo = false
   @Published var isDemoMode = false
@@ -71,6 +73,7 @@ final class FoundationRuntime: ObservableObject {
       }
     #endif
     settings = loaded
+    diaryDayReviews = defaults.dictionary(forKey: Self.diaryReviewsKey) as? [String: String] ?? [:]
     healthEnergy = HealthEnergyModel(
       defaults: defaults,
       service: testing ? FixtureActiveEnergyService() : AppleActiveEnergyService())
@@ -90,6 +93,16 @@ final class FoundationRuntime: ObservableObject {
     case .dark, .oled: .dark
     }
   }
+  func diaryReview(on date: Date, calendar: Calendar) -> DiaryDayReview? {
+    diaryDayReviews[DiaryDayReview.key(for: date, calendar: calendar)]
+      .flatMap(DiaryDayReview.init(rawValue:))
+  }
+
+  func setDiaryReview(_ review: DiaryDayReview?, on date: Date, calendar: Calendar) {
+    diaryDayReviews[DiaryDayReview.key(for: date, calendar: calendar)] = review?.rawValue
+    defaults.set(diaryDayReviews, forKey: Self.diaryReviewsKey)
+  }
+
   private func persist() {
     if let data = try? JSONEncoder().encode(settings) {
       defaults.set(data, forKey: "foundation.settings.v1")

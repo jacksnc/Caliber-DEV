@@ -1,5 +1,13 @@
 # Backlog and delivery map
 
+## Weekly review beta follow-up
+
+- Observe meal-prep and barcode tasks on real packages and compare repeat
+  logging time with each tester's usual workflow.
+- Test interpretation of diary coverage and repeat use of Training Block Review.
+- Select one third-party diary export format using beta testers' actual files.
+  The current CSV pilot uses the documented Caliber layout.
+
 ## Lifter workflows — 2026-11-28
 
 Reusable lifting and rest presets can be pinned to a date and compared with

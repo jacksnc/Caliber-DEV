@@ -19,8 +19,7 @@ struct WorkoutComparisonSession: Equatable, Identifiable {
   var id: UUID { workoutID }
 }
 
-/// What the diary holds for one local date. "Logged" does not mean the day was
-/// complete: the diary never records that, so callers label it "Daily food logged".
+/// What the diary holds for one local date. Review marks are separate from saved nutrition.
 enum WorkoutComparisonFood: Equatable {
   case noFoodLogged
   /// `entriesWithoutFood` counts rows whose food was deleted; they add nothing
@@ -121,7 +120,7 @@ enum WorkoutComparison {
       totals: MacroCalculator.totals(for: entries))
   }
 
-  private static func session(
+  static func session(
     _ workout: TrainingWorkout, completedAt: Date, exerciseID: UUID
   ) -> WorkoutComparisonSession? {
     let sets = workout.sortedExercises
