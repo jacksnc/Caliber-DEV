@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "applicationID": 1128352848,
+  "databaseSHA256": "60fef1396bddd64effabf50d88ea7c868df635f0d5d5618caec53d90f2d266fd",
+  "databaseBytes": 81235968,
+  "productCount": 402991,
+  "sqliteVersion": "3.54.0",
+  "source": {
+    "id": "usda-branded:2026-10",
+    "name": "USDA FoodData Central",
+    "dataType": "Branded",
+    "release": "2026-10",
+    "archiveURL": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-10-29.zip",
+    "archiveSHA256": "17f1e52ea91854d8c6c266487597bf1dd6ce63441bfe27c9e61f64e2768440c7",
+    "archiveBytes": 451954262,
+    "license": "CC0-1.0",
+    "licenseURL": "https://fdc.nal.usda.gov/"
+  },
+  "selection": {
+    "maximumProducts": 500000,
+    "priorityBrandTokenPhrases": [
+      "general mills",
+      "kellogg",
+      "kellanova",
+      "kraft",
+      "heinz",
+      "pepsico",
+      "frito lay",
+      "quaker",
+      "nestle",
+      "conagra",
+      "campbell",
+      "pepperidge farm",
+      "danone",
+      "dannon",
+      "chobani",
+      "tyson",
+      "hormel",
+      "smucker",
+      "wal mart",
+      "walmart",
+      "great value",
+      "target",
+      "good gather",
+      "kroger",
+      "costco",
+      "kirkland",
+      "aldi"
+    ],
+    "order": [
+      "priority brand first",
+      "publication date descending",
+      "modified date descending",
+      "canonical GTIN ascending"
+    ],
+    "versionPolicy": "Newest publication then modified date before eligibility/completeness; all top-date ties excluded; no older fallback",
+    "preparationStates": [
+      "",
+      "UNPREPARED",
+      "READY_TO_EAT",
+      "READY_TO_DRINK"
+    ],
+    "scope": "Eligible US-market records from the pinned release; not full retail, representative or popularity-ranked coverage"
+  },
+  "nutrition": {
+    "basis": "100 g or 100 mL, exactly as basis_unit",
+    "energyPriority": [
+      2048,
+      2047,
+      1008
+    ],
+    "sourceUnitMapping": {
+      "g": "g",
+      "grm": "g",
+      "ml": "mL",
+      "mlt": "mL"
+    },
+    "unitCodeReference": "https://gs1.se/en/guides/documentation/code-lists/t0055-unit-of-measure/",
+    "missingNutrients": "excluded, never zero-filled",
+    "volumePolicy": "No volume-to-mass or density inference"
+  },
+  "audit": {
+    "sourceFoodCount": 2010212,
+    "sourceBrandedCount": 2010212,
+    "sourceBrandedRejections": {
+      "invalid_gtin": 52175
+    },
+    "uniqueGTINCount": 431464,
+    "latestRecordRejections": {
+      "ambiguous_latest_date_tie": 4861,
+      "discontinued_record": 1999,
+      "missing_or_invalid_name_or_brand": 6,
+      "not_explicit_us_market": 1090,
+      "unorderable_version_date": 19,
+      "unsupported_or_invalid_serving_basis": 5723,
+      "unsupported_preparation_state": 2860
+    },
+    "metadataCandidateCount": 414906,
+    "completeCandidateCount": 402991,
+    "completenessRejections": {
+      "missing_or_invalid_kcal": 1887,
+      "missing_or_invalid_macros": 10028
+    },
+    "omittedBySubsetLimit": 0,
+    "selectedPriorityBrandCount": 54678,
+    "energyNutrientCounts": {
+      "1008": 402991
+    },
+    "preparationStateCounts": {
+      "READY_TO_DRINK": 609,
+      "READY_TO_EAT": 1903,
+      "UNPREPARED": 12570,
+      "not_supplied": 387909
+    }
+  },
+  "csvMembers": {
+    "food.csv": {
+      "bytes": 377990607,
+      "sha256": "505288ee4ae062805181bd8b5c034efa9c682ceb58a590ef2476fa46cc9622d3",
+      "rowCount": 2010212
+    },
+    "branded_food.csv": {
+      "bytes": 960715079,
+      "sha256": "a68b6ed1ce76182fa4eb7d1730a4fb2b49d2c683ca9d1dfcfc51c1a03c3b7013",
+      "rowCount": 2010212
+    },
+    "nutrient.csv": {
+      "bytes": 21556,
+      "sha256": "226ba937d1a73e8c87bd7fdcdd577524699bef4025c9232ee474b7d3083498ff",
+      "rowCount": 477
+    },
+    "food_nutrient.csv": {
+      "bytes": 1506159976,
+      "sha256": "74d917fa8f81fe3496e0f28b9d4f6839efaa99eafcf1aeca7b9109ca2a2a1615",
+      "rowCount": 26201321
+    }
+  }
+}

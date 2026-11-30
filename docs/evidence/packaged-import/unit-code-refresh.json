@@ -1,0 +1,51 @@
+{
+  "reviewedOn": "2026-11-19",
+  "sourceRelease": "2026-10",
+  "sourceArchiveSHA256": "17f1e52ea91854d8c6c266487597bf1dd6ce63441bfe27c9e61f64e2768440c7",
+  "previousDatabaseProducts": 289015,
+  "currentDatabaseProducts": 402991,
+  "previousDistinctLocalMatches": 289017,
+  "currentDistinctLocalMatches": 402992,
+  "newlyCoveredDatabaseGTINs": 114074,
+  "previousGTINsAbsentFromNewEligibleSet": 98,
+  "octoberProductsBeforeUnitAliases": 288534,
+  "octoberProductsAfterUnitAliases": 402991,
+  "unitAliases": {
+    "GRM": "g",
+    "MLT": "mL"
+  },
+  "unitCodeReference": "https://gs1.se/en/guides/documentation/code-lists/t0055-unit-of-measure/",
+  "sourceRawUnitRowCounts": {
+    "g": 1507343,
+    "ml": 240963,
+    "grm": 202305,
+    "mlt": 28990,
+    "unsupplied": 18992,
+    "mg": 7549,
+    "iu": 3663,
+    "gm": 344,
+    "mc": 63
+  },
+  "unknownUnitsRemainRejected": true,
+  "missingNutrientsZeroFilled": false,
+  "volumeConvertedToMass": false,
+  "matchedConvenienceBasket": 5,
+  "convenienceBasketSize": 6,
+  "marketCoverageEstablished": false,
+  "realSourceUnitChecks": [
+    {
+      "fdcID": 2775632,
+      "gtin14": "00012700000075",
+      "rawServingUnit": "GRM",
+      "servingQuantity": 56,
+      "canonicalUnit": "g"
+    },
+    {
+      "fdcID": 2678094,
+      "gtin14": "00811620021951",
+      "rawServingUnit": "MLT",
+      "servingQuantity": 414,
+      "canonicalUnit": "mL"
+    }
+  ]
+}

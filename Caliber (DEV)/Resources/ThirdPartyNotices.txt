@@ -1,0 +1,58 @@
+GRDB.swift 7.9.0 — MIT License
+https://github.com/groue/GRDB.swift/tree/v7.9.0
+
+Copyright (C) 2015-2025 Gwendal Roué
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+USDA FoodData Central — Foundation Foods, April 30, 2026
+CC0 1.0 Universal (public-domain dedication)
+https://fdc.nal.usda.gov/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+311 foods are bundled with complete energy, protein, carbohydrate and fat values per 100 g. Descriptions, FDC identifiers and energy methods are retained. Nutrition data is from USDA FoodData Central. Values describe the specified preparation, not a specific package.
+
+Optional Open Food Facts adapter (online lookup disabled pending setup)
+Database: Open Database License (ODbL) 1.0
+Individual database contents: Database Contents License (DbCL) 1.0
+https://opendatacommons.org/licenses/odbl/1-0/
+https://opendatacommons.org/licenses/dbcl/1-0/
+https://world.openfoodfacts.org/
+No Open Food Facts products or images are bundled with this app. Images are not requested by the adapter.
+
+Expanded offline catalog:
+USDA FoodData Central, Foundation Foods April 2026 and SR Legacy April 2018.
+U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human
+Nutrition Research Center. FoodData Central. Accessed October 14, 2026.
+https://fdc.nal.usda.gov/ — Public domain / CC0 1.0 Universal.
+Source releases, original archive hashes and import exclusions are recorded in
+FoodDatabaseManifest.json. SR Legacy is historical reference data; it is not
+current restaurant-menu or package-label coverage. No USDA endorsement implied.
+
+Packaged-food collection: USDA FoodData Central, Branded Foods October 2026 (2026-10-29).
+Public domain / CC0-1.0. Source/selection/member/output hashes are recorded in
+PackagedFoodDatabaseManifest.json. Nutrients retain explicit100g or100mL bases.
+Data providers supply label records; compare with the current package.
+No product endorsement implied; this is a bounded reference collection.
+
+Reviewed label supplement:
+Oikos Pro Vanilla, US 5.3 oz cup. Factual serving/nutrition transcription from
+Danone/Oikos manufacturer Nutrition Info, checked November 1, 2026:
+https://www.oikos.com/all-products/pro-yogurt-cultured-ultra-filtered-milk/product/vanilla/
+UPC identity cross-reference: https://www.target.com/p/-/A-81995727
+Manufacturer and retailer label differences are recorded in the source details.
+No package artwork, marketing text, brand sponsorship or endorsement is included.
+
+Fairlife Core Power Chocolate 26 g and Elite Chocolate 42 g, US 14 fl oz
+single bottles. Factual per-bottle nutrition checked November 19, 2026:
+https://fairlife.com/core-power/chocolate-protein-shake/
+https://fairlife.com/core-power/chocolate-protein-shake-42g/
+Single-bottle UPC identity cross-references:
+https://www.target.com/p/-/A-78824043
+https://www.target.com/p/-/A-78824046
+No package artwork or marketing text is included.

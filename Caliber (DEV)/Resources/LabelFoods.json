@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "reviewed": true,
+  "foods": [
+    {
+      "id": "fairlife-core-power-chocolate-26g-14floz-us",
+      "brand": "fairlife",
+      "name": "Core Power Chocolate 26g Protein Shake (14 fl oz bottle)",
+      "aliases": "fairlife core power chocolate protein shake ready to drink",
+      "country": "US",
+      "gtin14": "00811620021951",
+      "servingDescription": "1 bottle (414 mL)",
+      "servingGrams": null,
+      "servingMilliliters": 414.0,
+      "calories": 170.0,
+      "proteinGrams": 26.0,
+      "carbGrams": 8.0,
+      "fatGrams": 4.5,
+      "sourceURL": "https://fairlife.com/core-power/chocolate-protein-shake/",
+      "sourceLocator": "Manufacturer Nutritional Information; exact bottle and UPC verified against matching retailer listing. No gram mass assumed.",
+      "retrievedOn": "2026-11-19",
+      "barcodeSourceURL": "https://www.target.com/p/-/A-78824043"
+    },
+    {
+      "id": "fairlife-core-power-chocolate-42g-14floz-us",
+      "brand": "fairlife",
+      "name": "Core Power Elite Chocolate 42g Protein Shake (14 fl oz bottle)",
+      "aliases": "fairlife core power chocolate protein shake ready to drink",
+      "country": "US",
+      "gtin14": "00811620020633",
+      "servingDescription": "1 bottle (414 mL)",
+      "servingGrams": null,
+      "servingMilliliters": 414.0,
+      "calories": 230.0,
+      "proteinGrams": 42.0,
+      "carbGrams": 9.0,
+      "fatGrams": 3.5,
+      "sourceURL": "https://fairlife.com/core-power/chocolate-protein-shake-42g/",
+      "sourceLocator": "Manufacturer Nutritional Information; exact bottle and UPC verified against matching retailer listing. No gram mass assumed.",
+      "retrievedOn": "2026-11-19",
+      "barcodeSourceURL": "https://www.target.com/p/-/A-78824046"
+    },
+    {
+      "id": "oikos-pro-vanilla-cup-us",
+      "brand": "Oikos",
+      "name": "Pro Vanilla Yogurt-Cultured Ultra-Filtered Milk (5.3 oz cup)",
+      "aliases": "oikos pro greek yogurt vanilla 20g protein",
+      "country": "US",
+      "gtin14": "00036632042552",
+      "servingDescription": "1 cup (150 g)",
+      "servingGrams": 150.0,
+      "servingMilliliters": null,
+      "calories": 130.0,
+      "proteinGrams": 20.0,
+      "carbGrams": 6.0,
+      "fatGrams": 3.0,
+      "sourceURL": "https://www.oikos.com/all-products/pro-yogurt-cultured-ultra-filtered-milk/product/vanilla/",
+      "sourceLocator": "Manufacturer Nutrition Info. Retailer listing still shows 140 kcal and 8 g carbs; compare your current package.",
+      "retrievedOn": "2026-11-01",
+      "barcodeSourceURL": "https://www.target.com/p/-/A-81995727"
+    }
+  ]
+}
