@@ -41,16 +41,23 @@ import Testing
   try legacy.write(snapshot)
   #expect(store.read() == nil)
   // Fixture setup should model an App Group root whose backup settings the store must not change.
+  // On macOS the temporary directory can already be excluded by its location,
+  // so compare with the value before the write rather than assuming false.
   var root = container
   var backupSettings = URLResourceValues()
   backupSettings.isExcludedFromBackup = false
   try root.setResourceValues(backupSettings)
+  root.removeAllCachedResourceValues()
+  let rootExclusionBefore = try root.resourceValues(forKeys: [.isExcludedFromBackupKey])
+    .isExcludedFromBackup
 
   try store.write(snapshot)
   #expect(legacy.read() == nil)
   #expect(store.read() == snapshot)
+  root.removeAllCachedResourceValues()
   #expect(
-    try root.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == false)
+    try root.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+      == rootExclusionBefore)
   #expect(
     try store.directory.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
       == true)
