@@ -347,19 +347,23 @@ private struct TrainingBlockSessionDetailView: View {
     }
   }
 
-  @ViewBuilder private func mealSections(_ diary: TrainingBlockDiaryDay) -> some View {
-    ForEach(MealType.allCases) { meal in
-      let rows = diary.rows.filter { $0.meal == meal }
-      if !rows.isEmpty {
-        Section(meal.displayName) {
-          ForEach(rows) { row in diaryRow(row) }
-        }
+  // One function per meal, as in WorkoutComparisonView: Swift 6.1 (Xcode 16.4)
+  // could not type-check the `let` and `if` inside the ForEach closure.
+  private func mealSections(_ diary: TrainingBlockDiaryDay) -> some View {
+    ForEach(MealType.allCases) { meal in mealSection(meal, in: diary) }
+  }
+
+  @ViewBuilder private func mealSection(_ meal: MealType, in diary: TrainingBlockDiaryDay)
+    -> some View
+  {
+    let rows = diary.rows.filter { $0.meal == meal }
+    if !rows.isEmpty {
+      Section(meal.displayName) {
+        ForEach(rows) { row in diaryRow(row) }
       }
     }
   }
 
-  // A separate View-returning function keeps Swift 6.1 (Xcode 16.4) from
-  // resolving this ForEach to Charts' ChartContent overload.
   private func diaryRow(_ row: TrainingBlockFoodRow) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(row.name ?? "Deleted food").heliosFont(.bodyStrong)
