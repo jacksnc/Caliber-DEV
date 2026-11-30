@@ -71,3 +71,12 @@ ownership and sequential native-QA contract. Claude owns only compact Diary
 header presentation, Gemini owns review documents, and Codex owns window QA and
 integration. Do not restart the completed native/food deliveries or edit the
 owner's local-preview checkout. Models, formulas, data and privacy gates stay frozen.
+
+## Codex and Claude working together
+
+Codex can hand a bounded task to Claude Code with the repo skill
+`.agents/skills/claude-subagent` (headless `claude -p`, one worktree and
+`claude/<slug>` branch per task). Both agents follow
+`docs/parallel/DELEGATION.md`: Codex leads, owns shared files and integration,
+and runs simulator jobs; Claude edits only its assigned paths, never pushes or
+merges, and records its work in `docs/parallel/<batch>/CLAUDE_HANDOFF.md`.

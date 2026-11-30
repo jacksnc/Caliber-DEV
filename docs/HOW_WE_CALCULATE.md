@@ -445,3 +445,7 @@ from saved diary entries on each workout's start date.
 The diary CSV pilot treats calories and macro grams as supplied per serving.
 Each imported row multiplies those values by the supplied quantity in the same
 way as a manually logged serving. Missing values require correction.
+
+## Estimated one-rep max on the workout card — implemented 2026-11-15
+
+Under each exercise the workout screen shows the best set from earlier finished workouts and, beside it, "est. 1RM": the highest Epley estimate, weight × (1 + reps ÷ 30), across those sets (D115). A single repetition counts as the weight itself. Warm-up sets and sets above 12 repetitions are left out. RPE is not used. It is an estimate from logged sets, not a suggestion to attempt that load.
