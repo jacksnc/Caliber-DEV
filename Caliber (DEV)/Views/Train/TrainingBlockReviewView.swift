@@ -352,20 +352,24 @@ private struct TrainingBlockSessionDetailView: View {
       let rows = diary.rows.filter { $0.meal == meal }
       if !rows.isEmpty {
         Section(meal.displayName) {
-          ForEach(rows) { row in
-            VStack(alignment: .leading, spacing: 2) {
-              Text(row.name ?? "Deleted food").heliosFont(.bodyStrong)
-              if row.isMissingFood {
-                Text("This row's food is no longer saved.")
-                  .heliosFont(.footnote)
-                  .foregroundStyle(theme.palette.text.secondary.color)
-              }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
-          }
+          ForEach(rows) { row in diaryRow(row) }
         }
       }
     }
+  }
+
+  // A separate View-returning function keeps Swift 6.1 (Xcode 16.4) from
+  // resolving this ForEach to Charts' ChartContent overload.
+  private func diaryRow(_ row: TrainingBlockFoodRow) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(row.name ?? "Deleted food").heliosFont(.bodyStrong)
+      if row.isMissingFood {
+        Text("This row's food is no longer saved.")
+          .heliosFont(.footnote)
+          .foregroundStyle(theme.palette.text.secondary.color)
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .accessibilityElement(children: .combine)
   }
 }
