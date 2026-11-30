@@ -24,7 +24,7 @@ struct ProfileView: View {
           } label: {
             HStack(spacing: 16) {
               Image(systemName: "person.fill")
-                .font(.system(size: 28)).foregroundStyle(theme.palette.accent.base.color)
+                .font(.title).foregroundStyle(theme.palette.accent.base.color)
                 .frame(width: 64, height: 64)
                 .background(theme.palette.accent.base.color.opacity(0.15), in: Circle())
               VStack(alignment: .leading, spacing: 4) {
@@ -199,7 +199,7 @@ struct ProfileView: View {
 
   private func menuLabel(_ title: LocalizedStringKey, symbol: String) -> some View {
     HStack(spacing: 14) {
-      Image(systemName: symbol).font(.system(size: 20)).frame(width: 28).accessibilityHidden(true)
+      Image(systemName: symbol).font(.title3).frame(minWidth: 28).accessibilityHidden(true)
       Text(title).heliosFont(.bodyStrong).fixedSize(horizontal: false, vertical: true)
     }
     .frame(minHeight: 48)

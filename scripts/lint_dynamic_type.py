@@ -125,7 +125,7 @@ def main(argv):
     for path in swift_files(paths):
         files += 1
         for line, severity, rule, message in lint_text(path.read_text(encoding="utf-8", errors="replace"), str(path)):
-            shown = path.relative_to(root) if root in path.resolve().parents else path
+            shown = path.resolve().relative_to(root) if root in path.resolve().parents else path
             if in_actions:
                 print(f"::{severity} file={shown},line={line}::[{rule}] {message}")
             else:
